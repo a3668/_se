@@ -1,9 +1,10 @@
-import { Form, Link } from "react-router";
+import { Form, Link, useLocation } from "react-router";
 
 import { Highlight } from "../components/highlight";
 import { Markdown } from "../components/markdown";
 import { Pagination } from "../components/pagination";
 import { TypeBadge } from "../components/type-badge";
+import type { BackState } from "../lib/back-link";
 import { requireCourse } from "../lib/course.server";
 import { parseId } from "../lib/params";
 import { pageCount, parsePage } from "../lib/pagination";
@@ -41,6 +42,9 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 	const { course, chapters, filters, questions, total, terms } = loaderData;
 	const chapter = chapters.find((c) => c.id === filters.chapterId);
 	const base = `/${course.slug}`;
+	const location = useLocation();
+	// 題目頁的「返回列表」回到目前這一頁(保留篩選與頁數)
+	const backState: BackState = { backTo: `${location.pathname}${location.search}` };
 
 	return (
 		<div>
@@ -100,6 +104,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 						<div className="flex flex-wrap items-center gap-2">
 							<Link
 								to={`${base}/questions/${question.id}`}
+								state={backState}
 								className="font-semibold text-fg hover:text-accent"
 							>
 								第 {question.number} 題
@@ -125,6 +130,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 						</div>
 						<Link
 							to={`${base}/questions/${question.id}`}
+								state={backState}
 							className="mt-auto self-start pt-3 text-sm font-medium text-accent hover:underline"
 						>
 							{question.correct ? "開始作答 →" : "查看題目 →"}

@@ -22,7 +22,10 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<div>
-			<h1 className="text-2xl font-bold text-fg">{course.name}</h1>
+			<Link to="/" className="text-sm text-accent hover:underline">
+				← 所有課程
+			</Link>
+			<h1 className="mt-2 text-2xl font-bold text-fg">{course.name}</h1>
 			{course.description && <p className="mt-1 text-secondary">{course.description}</p>}
 
 			<div className="mt-4 flex flex-wrap gap-2">

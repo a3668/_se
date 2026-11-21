@@ -1,8 +1,9 @@
-import { data, Link, useSearchParams } from "react-router";
+import { data, Link, useLocation, useSearchParams } from "react-router";
 
 import { Markdown } from "../components/markdown";
 import { Quiz, TRUE_FALSE_OPTIONS } from "../components/quiz";
 import { TypeBadge } from "../components/type-badge";
+import { readBackTo, type BackState } from "../lib/back-link";
 import { requireCourse } from "../lib/course.server";
 import { parseId } from "../lib/params";
 import { parseChoices } from "../lib/parse-choices";
@@ -33,6 +34,12 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 	const chapterUrl = `${base}/questions?chapter=${question.chapterId}`;
 	const quiz = getQuiz(question);
 
+	// 從列表點進來時回到原本的列表;直接開啟或隨機抽題時回到本章列表
+	const location = useLocation();
+	const backTo = readBackTo(location.state) ?? chapterUrl;
+	// 上一題、下一題沿用同一個返回目標
+	const backState: BackState = { backTo };
+
 	// 從「隨機一題」進來時,主要按鈕改成再抽一題(沿用原本的章節範圍)
 	const fromRandom = searchParams.get("from") === "random";
 	const randomChapter = parseId(searchParams.get("chapter"));
@@ -40,11 +47,19 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<article>
-			<nav aria-label="麵包屑" className="flex flex-wrap gap-1 text-sm text-muted">
-				<Link to={base} className="text-accent hover:underline">{course.name}</Link>
-				<span>/</span>
-				<Link to={chapterUrl} className="text-accent hover:underline">{question.chapterTitle}</Link>
-			</nav>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<Link
+					to={backTo}
+					className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle"
+				>
+					← 返回列表
+				</Link>
+				<nav aria-label="麵包屑" className="flex flex-wrap gap-1 text-sm text-muted">
+					<Link to={base} className="text-accent hover:underline">{course.name}</Link>
+					<span>/</span>
+					<Link to={chapterUrl} className="text-accent hover:underline">{question.chapterTitle}</Link>
+				</nav>
+			</div>
 
 			<div className="mt-3 flex items-center gap-2">
 				<h1 className="text-2xl font-bold text-fg">第 {question.number} 題</h1>
@@ -73,7 +88,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 
 			<nav className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
 				{prev ? (
-					<Link to={`${base}/questions/${prev.id}`} className="text-accent hover:underline">
+					<Link to={`${base}/questions/${prev.id}`} state={backState} className="text-accent hover:underline">
 						← 第 {prev.number} 題
 					</Link>
 				) : (
@@ -87,12 +102,13 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 					) : next ? (
 						<Link
 							to={`${base}/questions/${next.id}`}
+							state={backState}
 							className="rounded-lg bg-primary px-4 py-2 text-on-primary hover:bg-primary-hover"
 						>
 							下一題:第 {next.number} 題 →
 						</Link>
 					) : (
-						<Link to={chapterUrl} className="rounded-lg border border-line-strong px-4 py-2 text-fg-soft hover:bg-subtle">
+						<Link to={backTo} className="rounded-lg border border-line-strong px-4 py-2 text-fg-soft hover:bg-subtle">
 							本章結束,回到題目列表
 						</Link>
 					)}
