@@ -105,10 +105,8 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 								第 {question.number} 題
 							</Link>
 							<TypeBadge type={question.type} />
-							{question.correct ? (
-								<span className="text-xs text-emerald-700 dark:text-emerald-400">可線上作答</span>
-							) : (
-								question.answer && <span className="text-xs text-muted">有參考答案</span>
+							{!question.correct && question.answer && (
+								<span className="text-xs text-muted">有參考答案</span>
 							)}
 							{!filters.chapterId && (
 								<span className="ml-auto text-xs text-faint">{question.chapterTitle}</span>
