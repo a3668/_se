@@ -22,55 +22,55 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<div>
-			<h1 className="text-2xl font-bold text-stone-900">{course.name}</h1>
-			{course.description && <p className="mt-1 text-stone-600">{course.description}</p>}
+			<h1 className="text-2xl font-bold text-fg">{course.name}</h1>
+			{course.description && <p className="mt-1 text-secondary">{course.description}</p>}
 
 			<div className="mt-4 flex flex-wrap gap-2">
 				<Link
 					to={`${base}/questions`}
-					className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700"
+					className="rounded-lg bg-inverse px-4 py-2 text-sm font-medium text-on-inverse hover:bg-inverse-hover"
 				>
 					瀏覽全部 {total} 題
 				</Link>
 				<Link
 					to={`${base}/random`}
-					className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
+					className="rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-fg-soft hover:bg-subtle"
 				>
 					隨機一題
 				</Link>
 			</div>
 
-			<h2 className="mt-10 text-lg font-semibold text-stone-900">章節</h2>
+			<h2 className="mt-10 text-lg font-semibold text-fg">章節</h2>
 			{chapters.length === 0 ? (
-				<p className="mt-4 text-stone-500">這門課還沒有題目。</p>
+				<p className="mt-4 text-muted">這門課還沒有題目。</p>
 			) : (
-				<ul className="mt-3 grid gap-3">
+				<ul className="mt-3 grid gap-3 lg:grid-cols-2">
 					{chapters.map((c) => (
 						<li
 							key={c.id}
-							className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-stone-200 bg-white p-5"
+							className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface p-5"
 						>
 							<div className="min-w-0 flex-1">
 								<Link
 									to={`${base}/questions?chapter=${c.id}`}
-									className="font-medium text-stone-900 hover:text-indigo-700"
+									className="font-medium text-fg hover:text-accent"
 								>
 									{c.title}
 								</Link>
-								<p className="mt-1 text-sm text-stone-500">
+								<p className="mt-1 text-sm text-muted">
 									{c.total} 題 · 可線上作答 {c.quizzable} · 有詳解 {c.withAnswer}
 								</p>
 							</div>
 							<div className="flex shrink-0 gap-2 text-sm font-medium">
 								<Link
 									to={`${base}/questions?chapter=${c.id}`}
-									className="rounded-lg bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
+									className="rounded-lg bg-primary px-3 py-1.5 text-on-primary hover:bg-primary-hover"
 								>
 									開始練習
 								</Link>
 								<Link
 									to={`${base}/random?chapter=${c.id}`}
-									className="rounded-lg border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100"
+									className="rounded-lg border border-line-strong px-3 py-1.5 text-fg-soft hover:bg-subtle"
 								>
 									隨機
 								</Link>

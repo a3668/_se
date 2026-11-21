@@ -1,12 +1,90 @@
 @import "tailwindcss";
 
+/* 由 <html class="dark"> 控制深色模式(見 app/lib/theme.ts) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
 	--font-sans: "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* 語意化色票:元件用 bg-surface、text-fg 等 class,深淺色只在這裡切換 */
+@theme inline {
+	--color-page: var(--page);
+	--color-surface: var(--surface);
+	--color-subtle: var(--subtle);
+	--color-fg: var(--fg);
+	--color-body: var(--body);
+	--color-fg-soft: var(--fg-soft);
+	--color-secondary: var(--secondary);
+	--color-muted: var(--muted);
+	--color-faint: var(--faint);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-accent: var(--accent);
+	--color-accent-soft: var(--accent-soft);
+	--color-accent-ring: var(--accent-ring);
+	--color-accent-border: var(--accent-border);
+	--color-primary: var(--primary);
+	--color-primary-hover: var(--primary-hover);
+	--color-on-primary: var(--on-primary);
+	--color-inverse: var(--inverse);
+	--color-inverse-hover: var(--inverse-hover);
+	--color-on-inverse: var(--on-inverse);
+}
+
+:root {
+	color-scheme: light;
+	--page: var(--color-stone-50);
+	--surface: var(--color-white);
+	--subtle: var(--color-stone-100);
+	--fg: var(--color-stone-900);
+	--body: var(--color-stone-800);
+	--fg-soft: var(--color-stone-700);
+	--secondary: var(--color-stone-600);
+	--muted: var(--color-stone-500);
+	--faint: var(--color-stone-400);
+	--line: var(--color-stone-200);
+	--line-strong: var(--color-stone-300);
+	--accent: var(--color-indigo-700);
+	--accent-soft: var(--color-indigo-50);
+	--accent-ring: var(--color-indigo-100);
+	--accent-border: var(--color-indigo-300);
+	--primary: var(--color-indigo-600);
+	--primary-hover: var(--color-indigo-700);
+	--on-primary: var(--color-white);
+	--inverse: var(--color-stone-900);
+	--inverse-hover: var(--color-stone-700);
+	--on-inverse: var(--color-white);
+}
+
+:root.dark {
+	color-scheme: dark;
+	--page: var(--color-stone-950);
+	--surface: var(--color-stone-900);
+	--subtle: var(--color-stone-800);
+	--fg: var(--color-stone-100);
+	--body: var(--color-stone-200);
+	--fg-soft: var(--color-stone-300);
+	--secondary: var(--color-stone-400);
+	--muted: var(--color-stone-400);
+	--faint: var(--color-stone-500);
+	--line: var(--color-stone-800);
+	--line-strong: var(--color-stone-700);
+	--accent: var(--color-indigo-400);
+	--accent-soft: color-mix(in oklab, var(--color-indigo-950) 60%, transparent);
+	--accent-ring: var(--color-indigo-900);
+	--accent-border: var(--color-indigo-700);
+	--primary: var(--color-indigo-500);
+	--primary-hover: var(--color-indigo-400);
+	--on-primary: var(--color-white);
+	--inverse: var(--color-stone-100);
+	--inverse-hover: var(--color-stone-300);
+	--on-inverse: var(--color-stone-900);
+}
+
 html,
 body {
-	@apply bg-stone-50 text-stone-800 antialiased;
+	@apply bg-page text-body antialiased;
 }
 
 /* 題目 Markdown 內容 */
@@ -23,10 +101,10 @@ body {
 	@apply list-disc pl-6;
 }
 .markdown code {
-	@apply rounded bg-stone-100 px-1 py-0.5 text-sm;
+	@apply rounded bg-subtle px-1 py-0.5 text-sm;
 }
 .markdown pre {
-	@apply overflow-x-auto rounded-lg bg-stone-900 p-4 text-sm leading-snug text-stone-100;
+	@apply overflow-x-auto rounded-lg bg-stone-900 p-4 text-sm leading-snug text-stone-100 dark:bg-stone-950 dark:ring-1 dark:ring-stone-800;
 }
 .markdown pre code {
 	@apply bg-transparent p-0;

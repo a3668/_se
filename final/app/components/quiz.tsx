@@ -50,9 +50,9 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 				.join(" ");
 
 	return (
-		<div className="mt-4">
+		<div>
 			{multiple && (
-				<p className="mb-2 text-sm font-medium text-amber-700">
+				<p className="mb-2 text-sm font-medium text-amber-700 dark:text-amber-400">
 					複選題:請選出所有正確的選項
 				</p>
 			)}
@@ -62,10 +62,10 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 					const checked = selected.has(option.key);
 					const isAnswer = correctKeys.has(option.key);
 
-					let style = "border-stone-200 bg-white hover:border-indigo-300";
-					if (submitted && isAnswer) style = "border-emerald-400 bg-emerald-50";
-					else if (submitted && checked) style = "border-rose-400 bg-rose-50";
-					else if (checked) style = "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100";
+					let style = "border-line bg-surface hover:border-accent-border";
+					if (submitted && isAnswer) style = "border-emerald-400 bg-emerald-50 dark:border-emerald-600 dark:bg-emerald-950/40";
+					else if (submitted && checked) style = "border-rose-400 bg-rose-50 dark:border-rose-600 dark:bg-rose-950/40";
+					else if (checked) style = "border-primary bg-accent-soft ring-2 ring-accent-ring";
 
 					return (
 						<label
@@ -79,14 +79,14 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 								checked={checked}
 								disabled={submitted}
 								onChange={() => toggle(option.key)}
-								className="mt-1 h-4 w-4 shrink-0 accent-indigo-600"
+								className="mt-1 h-4 w-4 shrink-0 accent-primary"
 							/>
-							<span className="shrink-0 font-semibold text-stone-700">{option.label}</span>
-							<span className="min-w-0 flex-1 text-stone-800">
+							<span className="shrink-0 font-semibold text-fg-soft">{option.label}</span>
+							<span className="min-w-0 flex-1 text-body">
 								<Markdown>{option.text}</Markdown>
 							</span>
 							{submitted && isAnswer && (
-								<span className="shrink-0 text-sm font-medium text-emerald-700">正解</span>
+								<span className="shrink-0 text-sm font-medium text-emerald-700 dark:text-emerald-400">正解</span>
 							)}
 						</label>
 					);
@@ -98,28 +98,28 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 					type="button"
 					disabled={selected.size === 0}
 					onClick={() => setSubmitted(true)}
-					className="mt-4 rounded-lg bg-stone-900 px-5 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:bg-stone-300"
+					className="mt-4 rounded-lg bg-inverse px-5 py-2 text-sm font-medium text-on-inverse hover:bg-inverse-hover disabled:cursor-not-allowed disabled:bg-line-strong dark:disabled:text-muted"
 				>
 					送出答案
 				</button>
 			) : (
 				<div
 					role="status"
-					className={`mt-4 rounded-xl border p-5 ${right ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"}`}
+					className={`mt-4 rounded-xl border p-5 ${right ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40" : "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40"}`}
 				>
-					<p className={`text-lg font-bold ${right ? "text-emerald-800" : "text-rose-800"}`}>
+					<p className={`text-lg font-bold ${right ? "text-emerald-800 dark:text-emerald-300" : "text-rose-800 dark:text-rose-300"}`}>
 						{right ? "✓ 答對了!" : "✗ 答錯了"}
 					</p>
-					<p className="mt-1 text-stone-700">正確答案:{answerText}</p>
+					<p className="mt-1 text-fg-soft">正確答案:{answerText}</p>
 					{explanation && (
-						<div className="mt-3 border-t border-black/10 pt-3 text-stone-700">
+						<div className="mt-3 border-t border-black/10 dark:border-white/10 pt-3 text-fg-soft">
 							<Markdown>{explanation}</Markdown>
 						</div>
 					)}
 					<button
 						type="button"
 						onClick={reset}
-						className="mt-4 rounded-lg border border-stone-300 bg-white px-4 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50"
+						className="mt-4 rounded-lg border border-line-strong bg-surface px-4 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle"
 					>
 						再作答一次
 					</button>

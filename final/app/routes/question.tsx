@@ -40,37 +40,40 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<article>
-			<nav aria-label="麵包屑" className="flex flex-wrap gap-1 text-sm text-stone-500">
-				<Link to={base} className="text-indigo-700 hover:underline">{course.name}</Link>
+			<nav aria-label="麵包屑" className="flex flex-wrap gap-1 text-sm text-muted">
+				<Link to={base} className="text-accent hover:underline">{course.name}</Link>
 				<span>/</span>
-				<Link to={chapterUrl} className="text-indigo-700 hover:underline">{question.chapterTitle}</Link>
+				<Link to={chapterUrl} className="text-accent hover:underline">{question.chapterTitle}</Link>
 			</nav>
 
 			<div className="mt-3 flex items-center gap-2">
-				<h1 className="text-2xl font-bold text-stone-900">第 {question.number} 題</h1>
+				<h1 className="text-2xl font-bold text-fg">第 {question.number} 題</h1>
 				<TypeBadge type={question.type} />
 			</div>
 
-			<section className="mt-6 rounded-xl border border-stone-200 bg-white p-6 text-stone-800">
-				<Markdown>{quiz ? quiz.stem : question.content}</Markdown>
-			</section>
+			{/* 電腦版左右兩欄:左邊題目(捲動時固定),右邊作答區 */}
+			<div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
+				<section className="rounded-xl border border-line bg-surface p-6 text-body lg:sticky lg:top-24">
+					<Markdown>{quiz ? quiz.stem : question.content}</Markdown>
+				</section>
 
-			{quiz ? (
-				// key 讓切換題目時重設作答狀態
-				<Quiz
-					key={question.id}
-					options={quiz.options}
-					correct={quiz.correct}
-					explanation={question.answer}
-					formatAnswer={quiz.formatAnswer}
-				/>
-			) : (
-				<AnswerReveal key={question.id} answer={question.answer} />
-			)}
+				{quiz ? (
+					// key 讓切換題目時重設作答狀態
+					<Quiz
+						key={question.id}
+						options={quiz.options}
+						correct={quiz.correct}
+						explanation={question.answer}
+						formatAnswer={quiz.formatAnswer}
+					/>
+				) : (
+					<AnswerReveal key={question.id} answer={question.answer} />
+				)}
+			</div>
 
 			<nav className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
 				{prev ? (
-					<Link to={`${base}/questions/${prev.id}`} className="text-indigo-700 hover:underline">
+					<Link to={`${base}/questions/${prev.id}`} className="text-accent hover:underline">
 						← 第 {prev.number} 題
 					</Link>
 				) : (
@@ -78,18 +81,18 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 				)}
 				<div className="flex flex-wrap gap-2">
 					{fromRandom ? (
-						<Link to={randomUrl} className="rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
+						<Link to={randomUrl} className="rounded-lg bg-primary px-4 py-2 text-on-primary hover:bg-primary-hover">
 							再抽一題 →
 						</Link>
 					) : next ? (
 						<Link
 							to={`${base}/questions/${next.id}`}
-							className="rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+							className="rounded-lg bg-primary px-4 py-2 text-on-primary hover:bg-primary-hover"
 						>
 							下一題:第 {next.number} 題 →
 						</Link>
 					) : (
-						<Link to={chapterUrl} className="rounded-lg border border-stone-300 px-4 py-2 text-stone-700 hover:bg-stone-100">
+						<Link to={chapterUrl} className="rounded-lg border border-line-strong px-4 py-2 text-fg-soft hover:bg-subtle">
 							本章結束,回到題目列表
 						</Link>
 					)}
@@ -123,12 +126,12 @@ function getQuiz(question: QuestionData) {
 
 function AnswerReveal({ answer }: { answer: string | null }) {
 	return (
-		<details className="mt-4 rounded-xl border border-stone-200 bg-white">
-			<summary className="cursor-pointer select-none px-6 py-4 font-medium text-stone-900">
+		<details className="rounded-xl border border-line bg-surface">
+			<summary className="cursor-pointer select-none px-6 py-4 font-medium text-fg">
 				查看參考答案
 			</summary>
-			<div className="border-t border-stone-200 px-6 py-4 text-stone-700">
-				{answer ? <Markdown>{answer}</Markdown> : <p className="text-stone-500">答案尚未提供。</p>}
+			<div className="border-t border-line px-6 py-4 text-fg-soft">
+				{answer ? <Markdown>{answer}</Markdown> : <p className="text-muted">答案尚未提供。</p>}
 			</div>
 		</details>
 	);

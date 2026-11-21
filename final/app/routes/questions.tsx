@@ -44,10 +44,10 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<div>
-			<Link to={base} className="text-sm text-indigo-700 hover:underline">
+			<Link to={base} className="text-sm text-accent hover:underline">
 				← {course.name}
 			</Link>
-			<h1 className="mt-2 text-2xl font-bold text-stone-900">{chapter?.title ?? "全部題目"}</h1>
+			<h1 className="mt-2 text-2xl font-bold text-fg">{chapter?.title ?? "全部題目"}</h1>
 
 			{/* key 讓篩選條件改變(例如從頂部搜尋)時重設表單預設值 */}
 			<Form
@@ -58,7 +58,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 					name="chapter"
 					defaultValue={filters.chapterId ?? ""}
 					aria-label="章節"
-					className="max-w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm"
+					className="max-w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm"
 				>
 					<option value="">全部章節</option>
 					{chapters.map((c) => (
@@ -69,7 +69,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 					name="type"
 					defaultValue={filters.type ?? ""}
 					aria-label="題型"
-					className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm"
+					className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm"
 				>
 					<option value="">全部題型</option>
 					{QUESTION_TYPES.map((t) => (
@@ -82,39 +82,39 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 					defaultValue={filters.q ?? ""}
 					placeholder="關鍵字(空白分隔多個)"
 					aria-label="關鍵字"
-					className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm"
+					className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm"
 				/>
 				<button
 					type="submit"
-					className="rounded-lg bg-stone-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-stone-700"
+					className="rounded-lg bg-inverse px-4 py-1.5 text-sm font-medium text-on-inverse hover:bg-inverse-hover"
 				>
 					篩選
 				</button>
 			</Form>
 
-			<p className="mt-4 text-sm text-stone-500" aria-live="polite">共 {total} 題</p>
+			<p className="mt-4 text-sm text-muted" aria-live="polite">共 {total} 題</p>
 
-			<ul className="mt-3 grid gap-4">
+			<ul className="mt-3 grid gap-4 lg:grid-cols-2">
 				{questions.map((question) => (
-					<li key={question.id} className="rounded-xl border border-stone-200 bg-white p-5">
+					<li key={question.id} className="flex flex-col rounded-xl border border-line bg-surface p-5">
 						<div className="flex flex-wrap items-center gap-2">
 							<Link
 								to={`${base}/questions/${question.id}`}
-								className="font-semibold text-stone-900 hover:text-indigo-700"
+								className="font-semibold text-fg hover:text-accent"
 							>
 								第 {question.number} 題
 							</Link>
 							<TypeBadge type={question.type} />
 							{question.correct ? (
-								<span className="text-xs text-emerald-700">可線上作答</span>
+								<span className="text-xs text-emerald-700 dark:text-emerald-400">可線上作答</span>
 							) : (
-								question.answer && <span className="text-xs text-stone-500">有參考答案</span>
+								question.answer && <span className="text-xs text-muted">有參考答案</span>
 							)}
 							{!filters.chapterId && (
-								<span className="ml-auto text-xs text-stone-400">{question.chapterTitle}</span>
+								<span className="ml-auto text-xs text-faint">{question.chapterTitle}</span>
 							)}
 						</div>
-						<div className="mt-3 text-stone-700">
+						<div className="mt-3 text-fg-soft">
 							{terms.length > 0 ? (
 								<Highlight text={`${question.content}\n${question.answer ?? ""}`} terms={terms} />
 							) : (
@@ -127,7 +127,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 						</div>
 						<Link
 							to={`${base}/questions/${question.id}`}
-							className="mt-3 inline-block text-sm font-medium text-indigo-700 hover:underline"
+							className="mt-auto self-start pt-3 text-sm font-medium text-accent hover:underline"
 						>
 							{question.correct ? "開始作答 →" : "查看題目 →"}
 						</Link>
@@ -136,7 +136,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 			</ul>
 
 			{questions.length === 0 && (
-				<p className="mt-8 text-stone-500">找不到符合條件的題目。</p>
+				<p className="mt-8 text-muted">找不到符合條件的題目。</p>
 			)}
 
 			<Pagination page={filters.page} pages={pageCount(total)} />

@@ -10,6 +10,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { THEME_INIT_SCRIPT } from "./lib/theme";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -22,10 +23,12 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="zh-Hant">
+		// inline script 會在 hydration 前改 <html> 的 class
+		<html lang="zh-Hant" suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				<script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
 				<Meta />
 				<Links />
 			</head>
@@ -61,12 +64,12 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	return (
 		<main className="mx-auto max-w-3xl p-6 pt-16">
 			<h1 className="text-2xl font-bold">{message}</h1>
-			<p className="mt-2 text-stone-600">{details}</p>
-			<Link to="/" className="mt-6 inline-block text-sm font-medium text-indigo-700 hover:underline">
+			<p className="mt-2 text-secondary">{details}</p>
+			<Link to="/" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
 				← 回首頁
 			</Link>
 			{stack && (
-				<pre className="mt-4 w-full overflow-x-auto rounded bg-stone-100 p-4 text-sm">
+				<pre className="mt-4 w-full overflow-x-auto rounded bg-subtle p-4 text-sm">
 					<code>{stack}</code>
 				</pre>
 			)}

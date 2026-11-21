@@ -14,9 +14,9 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
 	}
 
 	const linkClass =
-		"rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100";
+		"rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle";
 	const disabledClass =
-		"rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-300";
+		"rounded-lg border border-line px-3 py-1.5 text-sm text-faint";
 
 	return (
 		<nav aria-label="分頁" className="mt-6 flex items-center justify-center gap-3">
@@ -25,7 +25,7 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
 			) : (
 				<span className={disabledClass}>← 上一頁</span>
 			)}
-			<span className="text-sm text-stone-600">
+			<span className="text-sm text-secondary">
 				第 {page} / {pages} 頁
 			</span>
 			{page < pages ? (
