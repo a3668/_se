@@ -4,6 +4,7 @@ import { Markdown } from "../components/markdown";
 import { Quiz, TRUE_FALSE_OPTIONS } from "../components/quiz";
 import { TypeBadge } from "../components/type-badge";
 import { readBackTo, type BackState } from "../lib/back-link";
+import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { parseId } from "../lib/params";
 import { parseChoices } from "../lib/parse-choices";
@@ -17,7 +18,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-	const db = context.cloudflare.env.DB;
+	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const id = parseId(params.id);
 	const question = id ? await getQuestion(db, course.id, id) : null;

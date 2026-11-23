@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { getAppEnv } from "../lib/cloudflare-context";
 import { listCourses } from "../lib/queries.server";
 import type { Route } from "./+types/home";
 
@@ -11,7 +12,7 @@ export function meta() {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
-	const courses = await listCourses(context.cloudflare.env.DB);
+	const courses = await listCourses(getAppEnv(context).DB);
 	return { courses };
 }
 

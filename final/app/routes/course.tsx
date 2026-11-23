@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { listChapters } from "../lib/queries.server";
 import type { Route } from "./+types/course";
@@ -9,7 +10,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-	const db = context.cloudflare.env.DB;
+	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const chapters = await listChapters(db, course.id);
 	return { course, chapters };

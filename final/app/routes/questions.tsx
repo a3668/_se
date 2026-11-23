@@ -5,6 +5,7 @@ import { Markdown } from "../components/markdown";
 import { Pagination } from "../components/pagination";
 import { TypeBadge } from "../components/type-badge";
 import type { BackState } from "../lib/back-link";
+import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { parseId } from "../lib/params";
 import { pageCount, parsePage } from "../lib/pagination";
@@ -18,7 +19,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
-	const db = context.cloudflare.env.DB;
+	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const url = new URL(request.url);
 
