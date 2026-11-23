@@ -1,6 +1,6 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 
-import { cloudflareContext } from "../app/lib/cloudflare-context";
+import { cloudflareContext, type AppEnv } from "../app/lib/cloudflare-context";
 
 const requestHandler = createRequestHandler(
 	() => import("virtual:react-router/server-build"),
@@ -13,4 +13,4 @@ export default {
 		context.set(cloudflareContext, { env, ctx });
 		return requestHandler(request, context);
 	},
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<AppEnv>;

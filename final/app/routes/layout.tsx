@@ -1,3 +1,4 @@
+import { Show, UserButton } from "@clerk/react-router";
 import { Form, Link, Outlet, useParams, useSearchParams } from "react-router";
 
 import { ThemeToggle } from "../components/theme-toggle";
@@ -27,6 +28,17 @@ export default function Layout() {
 							</Form>
 						)}
 						<ThemeToggle />
+						<Show when="signed-out">
+							<Link
+								to="/sign-in"
+								className="shrink-0 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle"
+							>
+								登入
+							</Link>
+						</Show>
+						<Show when="signed-in">
+							<UserButton />
+						</Show>
 					</div>
 				</div>
 			</header>

@@ -8,6 +8,9 @@ import {
 export default [
 	layout("routes/layout.tsx", [
 		index("routes/home.tsx"),
+		// 靜態路徑優先於 :course,所以 /sign-in 不會被當成課程代號
+		route("sign-in/*", "routes/sign-in.tsx"),
+		route("sign-up/*", "routes/sign-up.tsx"),
 		route(":course", "routes/course.tsx"),
 		route(":course/questions", "routes/questions.tsx"),
 		route(":course/questions/:id", "routes/question.tsx"),

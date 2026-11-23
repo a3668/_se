@@ -1,3 +1,6 @@
+import { zhTW } from "@clerk/localizations/zh-TW";
+import { ClerkProvider } from "@clerk/react-router";
+import { rootAuthLoader } from "@clerk/react-router/server";
 import {
 	isRouteErrorResponse,
 	Link,
@@ -10,7 +13,15 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { clerkAppearance } from "./lib/clerk-appearance";
+import { clerkAuthMiddleware } from "./lib/clerk.server";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
+
+// Clerk 的 getAuth / rootAuthLoader 都要先經過這個 middleware
+export const middleware: Route.MiddlewareFunction[] = [clerkAuthMiddleware];
+
+// 把登入狀態傳給前端的 ClerkProvider
+export const loader = (args: Route.LoaderArgs) => rootAuthLoader(args);
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -41,8 +52,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
 	);
 }
 
-export default function App() {
-	return <Outlet />;
+export default function App({ loaderData }: Route.ComponentProps) {
+	return (
+		<ClerkProvider
+			loaderData={loaderData}
+			localization={zhTW}
+			appearance={clerkAppearance}
+			signInUrl="/sign-in"
+			signUpUrl="/sign-up"
+		>
+			<Outlet />
+		</ClerkProvider>
+	);
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
