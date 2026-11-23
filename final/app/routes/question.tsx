@@ -1,11 +1,14 @@
-import { data, Link, useLocation, useSearchParams } from "react-router";
+import { data, Link, useFetcher, useLocation, useSearchParams } from "react-router";
 
 import { Markdown } from "../components/markdown";
 import { Quiz, TRUE_FALSE_OPTIONS } from "../components/quiz";
 import { TypeBadge } from "../components/type-badge";
+import { recordAttempt } from "../lib/attempts.server";
+import { getUserId } from "../lib/auth.server";
 import { readBackTo, type BackState } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
+import { answerKeys, isCorrect } from "../lib/grading";
 import { parseId } from "../lib/params";
 import { parseChoices } from "../lib/parse-choices";
 import { getAdjacentQuestions, getQuestion } from "../lib/queries.server";
@@ -17,19 +20,62 @@ export function meta({ data }: Route.MetaArgs) {
 	return [{ title: `第 ${data.question.number} 題 · ${data.course.name} | 考古題庫` }];
 }
 
-export async function loader({ context, params }: Route.LoaderArgs) {
+export async function loader(args: Route.LoaderArgs) {
+	const { context, params } = args;
 	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const id = parseId(params.id);
 	const question = id ? await getQuestion(db, course.id, id) : null;
 	if (!question) throw data("找不到題目", { status: 404 });
 
-	const adjacent = await getAdjacentQuestions(db, question);
-	return { course, question, ...adjacent };
+	const [adjacent, userId] = await Promise.all([getAdjacentQuestions(db, question), getUserId(args)]);
+	return { course, question, ...adjacent, signedIn: userId !== null };
+}
+
+/** 記錄一次作答。前端只送選了哪些選項,對錯由伺服器重新判斷,避免偽造 */
+export async function action(args: Route.ActionArgs) {
+	const { context, params, request } = args;
+	const userId = await getUserId(args);
+	if (!userId) return data({ ok: false as const, error: "請先登入" }, { status: 401 });
+
+	const db = getAppEnv(context).DB;
+	const course = await requireCourse(db, params.course);
+	const id = parseId(params.id);
+	const question = id ? await getQuestion(db, course.id, id) : null;
+	if (!question) throw data("找不到題目", { status: 404 });
+
+	const quiz = getQuiz(question);
+	if (!quiz) return data({ ok: false as const, error: "這題不能線上作答" }, { status: 400 });
+
+	const formData = await request.formData();
+	const selected = [...new Set(formData.getAll("selected").map(String))].sort();
+	const validKeys = new Set(quiz.options.map((o) => o.key));
+	const multiple = answerKeys(quiz.correct).size > 1;
+	if (
+		selected.length === 0 ||
+		(!multiple && selected.length > 1) ||
+		!selected.every((key) => validKeys.has(key))
+	) {
+		return data({ ok: false as const, error: "選項不正確" }, { status: 400 });
+	}
+
+	try {
+		await recordAttempt(db, {
+			userId,
+			questionId: question.id,
+			selected: selected.join(""),
+			isCorrect: isCorrect(selected, quiz.correct),
+		});
+	} catch (error) {
+		// 寫入失敗只影響紀錄,不要讓整頁變成錯誤畫面
+		console.error("recordAttempt failed", error);
+		return data({ ok: false as const, error: "伺服器暫時無法儲存" }, { status: 500 });
+	}
+	return { ok: true as const };
 }
 
 export default function Question({ loaderData }: Route.ComponentProps) {
-	const { course, question, prev, next } = loaderData;
+	const { course, question, prev, next, signedIn } = loaderData;
 	const [searchParams] = useSearchParams();
 	const base = `/${course.slug}`;
 	const chapterUrl = `${base}/questions?chapter=${question.chapterId}`;
@@ -45,6 +91,27 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 	const fromRandom = searchParams.get("from") === "random";
 	const randomChapter = parseId(searchParams.get("chapter"));
 	const randomUrl = `${base}/random?exclude=${question.id}${randomChapter ? `&chapter=${randomChapter}` : ""}`;
+
+	// 登入時在背景把作答送給 action 記錄;對錯仍由 Quiz 立即顯示,不等伺服器
+	const fetcher = useFetcher<typeof action>();
+	function recordAnswer(selected: string[]) {
+		if (!signedIn) return;
+		const formData = new FormData();
+		for (const key of selected) formData.append("selected", key);
+		fetcher.submit(formData, { method: "post" });
+	}
+	const signInUrl = `/sign-in?redirect_url=${encodeURIComponent(location.pathname + location.search)}`;
+	const recordStatus = !signedIn ? (
+		<Link to={signInUrl} className="text-accent hover:underline">
+			登入後可保存作答紀錄 →
+		</Link>
+	) : fetcher.state !== "idle" ? (
+		<span className="text-muted">記錄中…</span>
+	) : fetcher.data?.ok ? (
+		<span className="text-muted">已記錄到作答紀錄</span>
+	) : fetcher.data ? (
+		<span className="text-rose-700 dark:text-rose-400">記錄失敗:{fetcher.data.error}</span>
+	) : null;
 
 	return (
 		<article>
@@ -81,6 +148,8 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 						correct={quiz.correct}
 						explanation={question.answer}
 						formatAnswer={quiz.formatAnswer}
+						onSubmit={recordAnswer}
+						status={recordStatus}
 					/>
 				) : (
 					<AnswerReveal key={question.id} answer={question.answer} />

@@ -11,6 +11,10 @@ type QuizProps = {
 	explanation: string | null;
 	/** 自訂正確答案的顯示方式;預設顯示選項標記,例如 "(A) (C)" */
 	formatAnswer?: (keys: string[]) => string;
+	/** 按下「送出答案」時呼叫,傳入選取的選項代號(用來記錄作答) */
+	onSubmit?: (selected: string[]) => void;
+	/** 顯示在結果區的額外訊息,例如作答紀錄是否已儲存 */
+	status?: React.ReactNode;
 };
 
 export const TRUE_FALSE_OPTIONS: ChoiceOption[] = [
@@ -18,7 +22,7 @@ export const TRUE_FALSE_OPTIONS: ChoiceOption[] = [
 	{ key: "F", label: "✕", text: "錯" },
 ];
 
-export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps) {
+export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, status }: QuizProps) {
 	const correctKeys = answerKeys(correct);
 	const multiple = correctKeys.size > 1;
 
@@ -35,6 +39,11 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 			else next.add(key);
 			return next;
 		});
+	}
+
+	function submit() {
+		setSubmitted(true);
+		onSubmit?.([...selected]);
 	}
 
 	function reset() {
@@ -97,7 +106,7 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 				<button
 					type="button"
 					disabled={selected.size === 0}
-					onClick={() => setSubmitted(true)}
+					onClick={submit}
 					className="mt-4 rounded-lg bg-inverse px-5 py-2 text-sm font-medium text-on-inverse hover:bg-inverse-hover disabled:cursor-not-allowed disabled:bg-line-strong dark:disabled:text-muted"
 				>
 					送出答案
@@ -116,6 +125,7 @@ export function Quiz({ options, correct, explanation, formatAnswer }: QuizProps)
 							<Markdown>{explanation}</Markdown>
 						</div>
 					)}
+					{status && <div className="mt-3 text-sm">{status}</div>}
 					<button
 						type="button"
 						onClick={reset}
