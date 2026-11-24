@@ -10,6 +10,7 @@
 - 用 FTS5 trigram 做全文搜尋，同時搜尋題目和詳解，並標示命中的關鍵字
 - 題目列表分頁，另有隨機抽題功能
 - 加上單元測試
+- 用 Clerk 做會員登入，登入後保存作答紀錄
 
 ## 功能
 
@@ -26,6 +27,13 @@
   - 送出後顯示對錯、正解和詳解。
 - **問答題**：可以展開參考答案。
 - **隨機抽題**：可以限定章節，並且不會連續抽到同一題。
+- **會員登入**：使用 Clerk，登入方式在 Clerk Dashboard 設定。不登入也能刷題，只是不會保存紀錄。
+- **作答紀錄**：
+  - 登入後，每次送出選擇題或是非題的答案都會記錄一筆，問答題不記錄。
+  - 前端只送出選了哪些選項，對錯由伺服器重新判斷。
+  - 從頁首的「作答紀錄」進入：首頁進到各課程統計總覽，課程頁面直接進該課程的紀錄。
+  - 課程的作答紀錄頁依時間由新到舊列出每次作答，並顯示總作答次數和正確率。
+  - 登入後首頁的課程卡片會顯示該課程的作答次數與正確率。
 
 ## 技術架構
 
@@ -35,6 +43,7 @@
 | 樣式 | Tailwind CSS 4 |
 | 執行環境 | Cloudflare Workers |
 | 資料庫 | Cloudflare D1（SQLite）+ FTS5 全文索引，binding 名稱 `DB` |
+| 會員登入 | Clerk（`@clerk/react-router`） |
 | 測試 | Vitest |
 | 建置工具 | Vite 7 + TypeScript |
 
@@ -47,15 +56,19 @@
 | `/:course/questions` | 題目列表，查詢參數有 `chapter`、`type`、`q`、`page` |
 | `/:course/questions/:id` | 單題作答 |
 | `/:course/random` | 隨機抽一題後轉址，查詢參數有 `chapter`、`exclude` |
+| `/history` | 各課程作答統計總覽（需登入） |
+| `/:course/history` | 單一課程的作答紀錄（需登入），查詢參數有 `page` |
+| `/sign-in`、`/sign-up` | 登入、註冊 |
 
 ## 專案結構
 
 ```
 final/
 ├── app/
-│   ├── routes/        # home、course、questions、question、random
+│   ├── routes/        # home、course、questions、question、random、history、history-overview、sign-in、sign-up
 │   ├── components/    # quiz、markdown、highlight、pagination、type-badge
-│   └── lib/           # queries.server.ts(D1 查詢)、search、excerpt、grading、parse-choices
+│   └── lib/           # queries.server.ts(D1 查詢)、attempts.server.ts(作答紀錄)、
+│                      # clerk.server.ts(Clerk middleware)、cloudflare-context、grading 等
 ├── migrations/        # D1 migration(資料表 + 初始題庫)
 ├── tests/             # Vitest 單元測試
 ├── workers/app.ts     # Worker 入口
@@ -70,6 +83,7 @@ final/
 | `chapters` | 章節：屬於某門課程，另有 `title`、`sort_order` |
 | `questions` | 題目：`chapter_id`、`number`、`type`、`content`、`answer`、`correct` |
 | `questions_fts` | `questions` 的 FTS5 全文索引，由 trigger 自動同步 |
+| `attempts` | 作答紀錄：`user_id`（Clerk 的 userId）、`question_id`、`selected`、`is_correct`、`created_at` |
 
 `questions.correct` 有 CHECK 限制：
 
@@ -84,15 +98,29 @@ final/
 | `0001_schema.sql` | 建立資料表、索引、FTS5 全文索引與 trigger |
 | `0002_seed_os.sql` | 匯入作業系統第四章題庫（資料來自 hw7） |
 | `0003_seed_co.sql` | 匯入計算機組織記憶體階層（Cache）題庫 |
+| `0004_attempts.sql` | 建立作答紀錄資料表 |
+
+帳號資料由 Clerk 保存，所以沒有 users 資料表。
 
 ## 本機開發
 
 ```bash
 cd final
 npm install
-npm run db:migrate:local   # 建立本機 D1 並套用 migration
-npm run dev                # http://localhost:5232
+cp .dev.vars.example .dev.vars   # 填入 Clerk 金鑰
+npm run db:migrate:local         # 建立本機 D1 並套用 migration
+npm run dev                      # http://localhost:5232
 ```
+
+`.dev.vars` 已被 gitignore，不會被 commit。
+
+| 變數 | 說明 |
+| --- | --- |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk Dashboard → Configure → API keys 的 Publishable key |
+| `CLERK_SECRET_KEY` | 同一頁的 Secret key |
+| `CLERK_AUTHORIZED_PARTIES` | 允許的網站來源，多個用逗號分隔。本機是 `http://localhost:5232` |
+
+Clerk 的金鑰在執行時從 Worker 的 env 讀取，再傳給 `clerkMiddleware`，所以建置時不需要設定這些變數。
 
 ## 部署
 
@@ -102,6 +130,16 @@ npm run dev                # http://localhost:5232
 - Build command：`npm install && npm run build`
 - Deploy command：`npx wrangler deploy`
 - Build watch paths：`final/*`
+
+Clerk 的變數要在 Cloudflare 後台的 Worker → Settings → Variables and Secrets 設定：
+
+| Type | Name | 值 |
+| --- | --- | --- |
+| Variable | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk 的 Publishable key |
+| Secret | `CLERK_SECRET_KEY` | Clerk 的 Secret key |
+| Variable | `CLERK_AUTHORIZED_PARTIES` | `https://final.jellystudio.workers.dev` |
+
+`wrangler.jsonc` 設了 `keep_vars: true`，部署時不會清掉在後台設定的 Variables。
 
 **部署時不會自動套用 migration。** 新增 migration 後要手動執行：
 

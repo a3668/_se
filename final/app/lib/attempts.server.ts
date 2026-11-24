@@ -15,3 +15,73 @@ export async function recordAttempt(db: D1Database, attempt: NewAttempt) {
 		.bind(attempt.userId, attempt.questionId, attempt.selected, attempt.isCorrect ? 1 : 0)
 		.run();
 }
+
+export type AttemptRow = {
+	id: number;
+	questionId: number;
+	number: number;
+	type: "choice" | "truefalse";
+	chapterTitle: string;
+	selected: string;
+	correct: string;
+	isCorrect: boolean;
+	createdAt: string;
+};
+
+import type { AttemptStats } from "./stats";
+
+export type { AttemptStats };
+
+/** 某位使用者在某門課的作答紀錄,由新到舊分頁 */
+export async function listAttempts(
+	db: D1Database,
+	userId: string,
+	courseId: number,
+	{ limit, offset }: { limit: number; offset: number },
+): Promise<{ attempts: AttemptRow[]; stats: AttemptStats }> {
+	const where = `FROM attempts a
+		JOIN questions q ON q.id = a.question_id
+		JOIN chapters ch ON ch.id = q.chapter_id
+		WHERE a.user_id = ? AND ch.course_id = ?`;
+
+	const [rows, stats] = await Promise.all([
+		db
+			.prepare(
+				`SELECT a.id, a.question_id AS questionId, q.number, q.type, ch.title AS chapterTitle,
+				        a.selected, q.correct, a.is_correct AS isCorrect, a.created_at AS createdAt
+				 ${where}
+				 ORDER BY a.created_at DESC, a.id DESC
+				 LIMIT ? OFFSET ?`,
+			)
+			.bind(userId, courseId, limit, offset)
+			.all<Omit<AttemptRow, "isCorrect"> & { isCorrect: number }>(),
+		db
+			.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(a.is_correct), 0) AS correct ${where}`)
+			.bind(userId, courseId)
+			.first<AttemptStats>(),
+	]);
+
+	return {
+		attempts: rows.results.map((row) => ({ ...row, isCorrect: row.isCorrect === 1 })),
+		stats: stats ?? { total: 0, correct: 0 },
+	};
+}
+
+/** 某位使用者在各門課的作答統計,key 是 course id;沒作答過的課程不會出現 */
+export async function attemptStatsByCourse(
+	db: D1Database,
+	userId: string,
+): Promise<Map<number, AttemptStats>> {
+	const { results } = await db
+		.prepare(
+			`SELECT ch.course_id AS courseId, COUNT(*) AS total, COALESCE(SUM(a.is_correct), 0) AS correct
+			 FROM attempts a
+			 JOIN questions q ON q.id = a.question_id
+			 JOIN chapters ch ON ch.id = q.chapter_id
+			 WHERE a.user_id = ?
+			 GROUP BY ch.course_id`,
+		)
+		.bind(userId)
+		.all<AttemptStats & { courseId: number }>();
+	return new Map(results.map(({ courseId, total, correct }) => [courseId, { total, correct }]));
+}
