@@ -1,5 +1,6 @@
 import { Link, redirect } from "react-router";
 
+import { CourseCard } from "../components/course-card";
 import { attemptStatsByCourse } from "../lib/attempts.server";
 import { getUserId } from "../lib/auth.server";
 import { getAppEnv } from "../lib/cloudflare-context";
@@ -32,44 +33,84 @@ export default function HistoryOverview({ loaderData }: Route.ComponentProps) {
 	const { rows, overall } = loaderData;
 
 	return (
-		<div className="max-w-4xl">
+		<div>
 			<h1 className="font-serif text-3xl font-bold text-fg">作答紀錄</h1>
-			<p className="mt-3 text-lg text-fg-soft" aria-live="polite">
-				{overall.total > 0
-					? `共作答 ${overall.total} 次，答對 ${overall.correct} 次，正確率 ${correctRate(overall)}%。`
-					: "還沒有作答紀錄。選擇題和是非題送出答案後會記錄在這裡。"}
-			</p>
+			<div aria-live="polite">
+				{overall.total > 0 ? (
+					<StatList stats={overall} className="mt-6 max-w-xl" large />
+				) : (
+					<p className="mt-3 text-lg text-fg-soft">
+						還沒有作答紀錄。選擇題和是非題送出答案後會記錄在這裡。
+					</p>
+				)}
+			</div>
 
-			<h2 className="mt-12 font-serif text-2xl font-bold text-fg">各課程</h2>
+			<h2 className="mt-14 font-serif text-2xl font-bold text-fg">各課程</h2>
 			{rows.length === 0 ? (
 				<p className="mt-4 text-muted">目前還沒有課程。</p>
 			) : (
-				<ul className="mt-4 border-t border-line">
+				<ul className="mt-6 grid gap-6 md:grid-cols-2">
 					{rows.map((r) => (
-						<li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-5">
-							<div className="min-w-0 flex-1">
-								<Link to={`/${r.slug}`} className="font-serif text-lg font-bold text-fg hover:text-accent">
-									{r.name}
-								</Link>
-								<p className="mt-1 text-sm text-muted">
-									{r.stats.total > 0
-										? `作答 ${r.stats.total} 次，答對 ${r.stats.correct} 次，正確率 ${correctRate(r.stats)}%`
-										: "還沒有作答"}
-								</p>
-							</div>
+						<CourseCard
+							key={r.id}
+							to={`/${r.slug}`}
+							name={r.name}
+							footer={
+								<>
+									<span className="text-secondary tabular-nums">
+										{r.chapters} 個章節，{r.questions} 題
+									</span>
+									{r.stats.total > 0 ? (
+										<Link to={`/${r.slug}/history`} className={buttonClass("secondary", "sm")}>
+											查看紀錄
+										</Link>
+									) : (
+										<Link to={`/${r.slug}/questions`} className={buttonClass("secondary", "sm")}>
+											開始練習
+										</Link>
+									)}
+								</>
+							}
+						>
 							{r.stats.total > 0 ? (
-								<Link to={`/${r.slug}/history`} className={buttonClass("secondary", "sm")}>
-									查看紀錄
-								</Link>
+								<StatList stats={r.stats} className="mt-5" />
 							) : (
-								<Link to={`/${r.slug}/questions`} className={buttonClass("secondary", "sm")}>
-									開始練習
-								</Link>
+								<p className="mt-4 text-sm text-muted">還沒有作答</p>
 							)}
-						</li>
+						</CourseCard>
 					))}
 				</ul>
 			)}
 		</div>
+	);
+}
+
+/** 作答次數、答對次數、正確率三格數字 */
+function StatList({
+	stats,
+	className = "",
+	large = false,
+}: {
+	stats: { total: number; correct: number };
+	className?: string;
+	large?: boolean;
+}) {
+	const items = [
+		{ label: "作答", value: stats.total, unit: "次" },
+		{ label: "答對", value: stats.correct, unit: "次" },
+		{ label: "正確率", value: correctRate(stats), unit: "%" },
+	];
+	return (
+		<dl className={`grid grid-cols-3 divide-x divide-line border-y border-line ${className}`}>
+			{items.map((item) => (
+				<div key={item.label} className="px-3 py-3 first:pl-0">
+					<dt className="text-xs text-muted">{item.label}</dt>
+					<dd className={`mt-1 font-serif font-bold text-fg tabular-nums ${large ? "text-3xl" : "text-2xl"}`}>
+						{item.value}
+						<span className="ml-0.5 font-sans text-sm font-normal text-secondary">{item.unit}</span>
+					</dd>
+				</div>
+			))}
+		</dl>
 	);
 }

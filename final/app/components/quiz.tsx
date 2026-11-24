@@ -25,8 +25,8 @@ export const TRUE_FALSE_OPTIONS: ChoiceOption[] = [
 
 /**
  * 答案卡式作答:選項是可以塗滿的格子(單選為圓、複選為方)。
- * 送出後每個選項分成四種狀態,只靠格子樣式區分:答對(綠底)、漏選的正解(綠虛線)、
- * 選錯(紅框)、無關選項(淡化)。
+ * 送出後每個選項分成四種狀態,除了紅綠之外還靠線型區分(規範 8.2):
+ * 答對(綠色實心)、漏選的正解(綠色虛線)、選錯(紅色空心實線)、無關選項(淡化)。
  */
 export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, status }: QuizProps) {
 	const correctKeys = answerKeys(correct);
@@ -78,7 +78,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 					return (
 						<label
 							key={option.key}
-							className={`flex items-start gap-4 rounded-[4px] px-3 py-3 ${submitted ? "cursor-default" : "cursor-pointer hover:bg-subtle"}`}
+							className={`flex items-start gap-4 rounded-control px-3 py-3 transition-colors duration-150 motion-reduce:transition-none ${submitted ? "cursor-default" : "cursor-pointer hover:bg-subtle"}`}
 						>
 							<input
 								type={multiple ? "checkbox" : "radio"}
@@ -92,18 +92,22 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 							<span
 								aria-hidden="true"
 								className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] font-sans text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${
-									multiple ? "rounded-[3px]" : "rounded-full"
+									multiple ? BOX_SHAPE.multiple : BOX_SHAPE.single
 								} ${status === "idle" ? (checked ? IDLE_CHECKED_BOX : IDLE_BOX) : STATUS_BOX[status]}`}
 							>
 								{option.label.replace(/[()]/g, "")}
 							</span>
 							<span className={`min-w-0 flex-1 pt-0.5 ${status === "neutral" ? "text-muted" : "text-body"}`}>
 								<Markdown>{option.text}</Markdown>
+								{/* 格子是 aria-hidden,批改結果另外用文字告訴螢幕閱讀器 */}
+								{status !== "idle" && <span className="sr-only">{STATUS_LABEL[status]}</span>}
 							</span>
 						</label>
 					);
 				})}
 			</div>
+
+			{submitted && !right && <StatusLegend multiple={multiple} />}
 
 			{!submitted ? (
 				<button
@@ -148,7 +152,10 @@ function optionStatus(submitted: boolean, checked: boolean, isAnswer: boolean): 
 	return checked ? "wrong" : "neutral";
 }
 
-const IDLE_BOX = "border-line-strong bg-surface text-secondary";
+/** 單選是圓格、複選是方格 */
+const BOX_SHAPE = { single: "rounded-full", multiple: "rounded-inner" } as const;
+
+const IDLE_BOX = "border-control bg-surface text-secondary";
 const IDLE_CHECKED_BOX = "border-graphite bg-graphite text-surface";
 
 const STATUS_BOX: Record<Exclude<OptionStatus, "idle">, string> = {
@@ -157,3 +164,30 @@ const STATUS_BOX: Record<Exclude<OptionStatus, "idle">, string> = {
 	wrong: "border-pen bg-surface text-pen",
 	neutral: "border-line bg-surface text-faint",
 };
+
+const STATUS_LABEL: Record<Exclude<OptionStatus, "idle">, string> = {
+	hit: "（正解，已選）",
+	missed: "（正解，漏選）",
+	wrong: "（錯誤選項，已選）",
+	neutral: "（錯誤選項，未選）",
+};
+
+/** 答錯時說明三種線型代表什麼;只是視覺圖例,螢幕閱讀器已有每個選項的文字 */
+function StatusLegend({ multiple }: { multiple: boolean }) {
+	const shape = multiple ? BOX_SHAPE.multiple : BOX_SHAPE.single;
+	const items = [
+		{ box: STATUS_BOX.hit, text: "實心：答對" },
+		{ box: STATUS_BOX.missed, text: "虛線：漏選的正解" },
+		{ box: STATUS_BOX.wrong, text: "空心：選錯" },
+	];
+	return (
+		<ul aria-hidden="true" className="mt-3 flex flex-wrap gap-x-5 gap-y-2 px-3 text-xs text-secondary">
+			{items.map((item) => (
+				<li key={item.text} className="flex items-center gap-1.5">
+					<span className={`inline-block h-3.5 w-3.5 border-[1.5px] ${shape} ${item.box}`} />
+					{item.text}
+				</li>
+			))}
+		</ul>
+	);
+}

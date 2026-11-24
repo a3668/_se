@@ -11,7 +11,7 @@ export const clerkAppearance = {
 		colorMutedForeground: "var(--muted)",
 		colorInput: "var(--surface)",
 		colorInputForeground: "var(--fg)",
-		colorBorder: "var(--line-strong)",
+		colorBorder: "var(--control)",
 		colorRing: "var(--accent)",
 		fontFamily: '"Noto Sans TC", ui-sans-serif, system-ui, sans-serif',
 		borderRadius: "4px",

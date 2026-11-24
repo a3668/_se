@@ -52,7 +52,7 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 							<div className="min-w-0 flex-1">
 								<Link
 									to={`${base}/questions?chapter=${c.id}`}
-									className="font-serif text-lg font-bold text-fg hover:text-accent"
+									className="font-serif text-lg font-bold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
 								>
 									{c.title}
 								</Link>
@@ -61,7 +61,8 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 								</p>
 							</div>
 							<div className="flex shrink-0 gap-2">
-								<Link to={`${base}/questions?chapter=${c.id}`} className={buttonClass("primary", "sm")}>
+								{/* 列表中每列重複出現的動作用次要按鈕,頁首的主要按鈕才會突出 */}
+								<Link to={`${base}/questions?chapter=${c.id}`} className={buttonClass("secondary", "sm")}>
 									開始練習
 								</Link>
 								<Link to={`${base}/random?chapter=${c.id}`} className={buttonClass("secondary", "sm")}>

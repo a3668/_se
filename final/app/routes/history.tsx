@@ -83,7 +83,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 								<Link
 									to={`${base}/questions/${attempt.questionId}`}
 									state={backState}
-									className="font-serif font-bold text-fg hover:text-accent"
+									className="font-serif font-bold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
 								>
 									第 {attempt.number} 題
 								</Link>

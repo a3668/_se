@@ -13,7 +13,7 @@ import { parseId } from "../lib/params";
 import { parseChoices } from "../lib/parse-choices";
 import { getAdjacentQuestions, getQuestion } from "../lib/queries.server";
 import type { Question as QuestionData } from "../lib/types";
-import { backLinkClass, buttonClass, linkClass } from "../lib/ui";
+import { backLinkClass, buttonClass, linkClass, sheetClass, tertiaryClass } from "../lib/ui";
 import type { Route } from "./+types/question";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -121,9 +121,9 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 					← 返回列表
 				</Link>
 				<nav aria-label="麵包屑" className="flex flex-wrap gap-1.5 text-muted">
-					<Link to={base} className="hover:text-fg">{course.name}</Link>
+					<Link to={base} className={tertiaryClass}>{course.name}</Link>
 					<span aria-hidden="true">/</span>
-					<Link to={chapterUrl} className="hover:text-fg">{question.chapterTitle}</Link>
+					<Link to={chapterUrl} className={tertiaryClass}>{question.chapterTitle}</Link>
 				</nav>
 			</div>
 
@@ -134,7 +134,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 
 			{/* 電腦版左右兩欄:左邊卷面(捲動時固定),右邊作答區 */}
 			<div className="mt-8 grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
-				<section className="rounded-[2px] border border-line bg-surface p-6 text-body sm:p-8 lg:sticky lg:top-6">
+				<section className={`${sheetClass} text-body lg:sticky lg:top-6`}>
 					<Markdown>{quiz ? quiz.stem : question.content}</Markdown>
 				</section>
 
@@ -159,7 +159,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 				className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm"
 			>
 				{prev ? (
-					<Link to={`${base}/questions/${prev.id}`} state={backState} className="font-medium text-fg-soft hover:text-fg">
+					<Link to={`${base}/questions/${prev.id}`} state={backState} className={tertiaryClass}>
 						← 上一題：第 {prev.number} 題
 					</Link>
 				) : (

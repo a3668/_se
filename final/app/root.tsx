@@ -91,7 +91,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 				回首頁
 			</Link>
 			{stack && (
-				<pre className="mt-6 w-full overflow-x-auto rounded-[2px] border border-line bg-subtle p-4 text-sm">
+				<pre className="mt-6 w-full overflow-x-auto rounded-sheet border border-line bg-subtle p-4 text-sm">
 					<code>{stack}</code>
 				</pre>
 			)}

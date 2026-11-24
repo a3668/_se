@@ -12,7 +12,7 @@ import { pageCount, parsePage } from "../lib/pagination";
 import { parseChoices } from "../lib/parse-choices";
 import { listChapters, searchQuestions } from "../lib/queries.server";
 import { isQuestionType, QUESTION_TYPE_LABELS, QUESTION_TYPES } from "../lib/types";
-import { backLinkClass, buttonClass } from "../lib/ui";
+import { backLinkClass, buttonClass, fieldClass, rowHoverClass } from "../lib/ui";
 import type { Route } from "./+types/questions";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -47,8 +47,6 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 	const location = useLocation();
 	// 題目頁的「返回列表」回到目前這一頁(保留篩選與頁數)
 	const backState: BackState = { backTo: `${location.pathname}${location.search}` };
-
-	const fieldClass = "rounded-[4px] border border-line-strong bg-surface px-3 py-2 text-sm text-fg";
 
 	return (
 		<div className="max-w-4xl">
@@ -99,7 +97,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 				{questions.map((question) => (
 					<li
 						key={question.id}
-						className="relative grid gap-x-6 gap-y-2 border-b border-line py-6 hover:bg-surface sm:grid-cols-[6rem_1fr] sm:px-3"
+						className={`relative grid gap-x-6 gap-y-2 border-b border-line py-6 sm:grid-cols-[6rem_1fr] sm:px-3 ${rowHoverClass}`}
 					>
 						<Link
 							to={`${base}/questions/${question.id}`}

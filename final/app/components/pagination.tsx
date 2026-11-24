@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router";
 
+import { tertiaryClass } from "../lib/ui";
+
 /** 上一頁 / 下一頁,保留其他查詢參數 */
 export function Pagination({ page, pages }: { page: number; pages: number }) {
 	const location = useLocation();
@@ -13,8 +15,9 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
 		return `${location.pathname}${qs ? `?${qs}` : ""}`;
 	}
 
-	const linkClass = "font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg hover:decoration-fg";
-	const disabledClass = "text-faint";
+	// 文字層級:有連結時 secondary,沒有上一頁/下一頁時 faint
+	const linkClass = `inline-flex min-h-10 items-center ${tertiaryClass}`;
+	const disabledClass = "inline-flex min-h-10 items-center text-faint";
 
 	return (
 		<nav aria-label="分頁" className="mt-8 flex items-center justify-center gap-6 text-sm">
