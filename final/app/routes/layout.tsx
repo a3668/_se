@@ -2,10 +2,11 @@ import { Show, UserButton } from "@clerk/react-router";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 
 import { ThemeToggle } from "../components/theme-toggle";
+import { buttonClass } from "../lib/ui";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-	`shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium transition ${
-		isActive ? "bg-subtle text-fg" : "text-fg-soft hover:text-accent"
+	`shrink-0 border-b-2 py-1 text-sm font-medium ${
+		isActive ? "border-fg text-fg" : "border-transparent text-secondary hover:text-fg"
 	}`;
 
 export default function Layout() {
@@ -15,12 +16,12 @@ export default function Layout() {
 
 	return (
 		<div className="flex min-h-screen flex-col">
-			<header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
-				<div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 lg:px-8">
-					<Link to="/" className="shrink-0 text-lg font-bold text-fg">
+			<header className="border-b border-line">
+				<div className="mx-auto flex max-w-6xl items-center gap-x-6 gap-y-2 px-4 py-4 lg:px-8">
+					<Link to="/" className="shrink-0 font-serif text-xl font-bold tracking-wide text-fg">
 						考古題庫
 					</Link>
-					<nav aria-label="主選單" className="flex items-center gap-1">
+					<nav aria-label="主選單" className="flex items-center gap-5">
 						<NavLink to="/" end className={navClass}>
 							課程
 						</NavLink>
@@ -31,10 +32,7 @@ export default function Layout() {
 					<div className="ml-auto flex items-center gap-3">
 						<ThemeToggle />
 						<Show when="signed-out">
-							<Link
-								to="/sign-in"
-								className="shrink-0 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle"
-							>
+							<Link to="/sign-in" className={buttonClass("secondary", "sm")}>
 								登入
 							</Link>
 						</Show>
@@ -44,17 +42,17 @@ export default function Layout() {
 					</div>
 				</div>
 			</header>
-			<main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 lg:px-8 lg:py-10">
+			<main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 lg:px-8 lg:py-14">
 				<Outlet />
 			</main>
 			<footer className="border-t border-line">
-				<div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted lg:px-8">
-					<span>考古題庫 · 資工課程考古題線上練習</span>
-					<nav aria-label="頁尾選單" className="flex gap-4">
-						<Link to="/" className="hover:text-accent">
+				<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted lg:px-8">
+					<span>考古題庫，資工課程歷屆考題線上練習</span>
+					<nav aria-label="頁尾選單" className="flex gap-5">
+						<Link to="/" className="hover:text-fg">
 							課程
 						</Link>
-						<Link to="/history" className="hover:text-accent">
+						<Link to="/history" className="hover:text-fg">
 							作答紀錄
 						</Link>
 					</nav>

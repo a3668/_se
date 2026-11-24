@@ -13,25 +13,23 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
 		return `${location.pathname}${qs ? `?${qs}` : ""}`;
 	}
 
-	const linkClass =
-		"rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle";
-	const disabledClass =
-		"rounded-lg border border-line px-3 py-1.5 text-sm text-faint";
+	const linkClass = "font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg hover:decoration-fg";
+	const disabledClass = "text-faint";
 
 	return (
-		<nav aria-label="分頁" className="mt-6 flex items-center justify-center gap-3">
+		<nav aria-label="分頁" className="mt-8 flex items-center justify-center gap-6 text-sm">
 			{page > 1 ? (
-				<Link to={hrefFor(page - 1)} className={linkClass}>← 上一頁</Link>
+				<Link to={hrefFor(page - 1)} className={linkClass}>上一頁</Link>
 			) : (
-				<span className={disabledClass}>← 上一頁</span>
+				<span className={disabledClass}>上一頁</span>
 			)}
-			<span className="text-sm text-secondary">
+			<span className="text-secondary tabular-nums">
 				第 {page} / {pages} 頁
 			</span>
 			{page < pages ? (
-				<Link to={hrefFor(page + 1)} className={linkClass}>下一頁 →</Link>
+				<Link to={hrefFor(page + 1)} className={linkClass}>下一頁</Link>
 			) : (
-				<span className={disabledClass}>下一頁 →</span>
+				<span className={disabledClass}>下一頁</span>
 			)}
 		</nav>
 	);

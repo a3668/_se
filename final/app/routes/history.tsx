@@ -10,6 +10,7 @@ import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { PAGE_SIZE, pageCount, parsePage } from "../lib/pagination";
 import { correctRate } from "../lib/stats";
+import { backLinkClass, linkClass } from "../lib/ui";
 import type { Route } from "./+types/history";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -54,43 +55,46 @@ export default function History({ loaderData }: Route.ComponentProps) {
 	const rate = correctRate(stats);
 
 	return (
-		<div>
-			<Link to={base} className="text-sm text-accent hover:underline">
+		<div className="max-w-4xl">
+			<Link to={base} className={backLinkClass}>
 				← {course.name}
 			</Link>
-			<h1 className="mt-2 text-2xl font-bold text-fg">作答紀錄</h1>
-			<p className="mt-2 text-sm text-secondary" aria-live="polite">
-				共作答 {stats.total} 次,答對 {stats.correct} 次
-				{stats.total > 0 && `(正確率 ${rate}%)`}
+			<h1 className="mt-3 font-serif text-3xl font-bold text-fg">作答紀錄</h1>
+			<p className="mt-2 text-secondary" aria-live="polite">
+				共作答 {stats.total} 次，答對 {stats.correct} 次
+				{stats.total > 0 && `，正確率 ${rate}%`}
 			</p>
 
 			{attempts.length > 0 ? (
-				<ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+				<ol className="mt-8 border-t border-line">
 					{attempts.map((attempt) => (
-						<li key={attempt.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+						<li
+							key={attempt.id}
+							className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-4"
+						>
+							{/* 批改記號:對錯同時靠形狀與顏色區分 */}
 							<span
-								className={`shrink-0 text-lg font-bold ${attempt.isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}
+								className={`w-7 shrink-0 text-center font-serif text-2xl leading-none font-bold ${attempt.isCorrect ? "text-ok" : "text-pen"}`}
 								aria-label={attempt.isCorrect ? "答對" : "答錯"}
 							>
-								{attempt.isCorrect ? "✓" : "✗"}
+								{attempt.isCorrect ? "✓" : "✕"}
 							</span>
-							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
 								<Link
 									to={`${base}/questions/${attempt.questionId}`}
 									state={backState}
-									className="font-semibold text-fg hover:text-accent"
+									className="font-serif font-bold text-fg hover:text-accent"
 								>
 									第 {attempt.number} 題
 								</Link>
 								<TypeBadge type={attempt.type} />
-								<span className="text-xs text-faint">{attempt.chapterTitle}</span>
+								<span className="text-xs text-muted">{attempt.chapterTitle}</span>
 							</div>
 							<div className="text-sm text-fg-soft">
-								你的答案 <span className="font-medium">{formatAnswer(attempt.type, attempt.selected)}</span>
+								你的答案 <span className="font-medium text-fg">{formatAnswer(attempt.type, attempt.selected)}</span>
 								{!attempt.isCorrect && (
 									<>
-										<span className="mx-2 text-faint">·</span>
-										正解 <span className="font-medium">{formatAnswer(attempt.type, attempt.correct)}</span>
+										，正解 <span className="font-medium text-ok">{formatAnswer(attempt.type, attempt.correct)}</span>
 									</>
 								)}
 							</div>
@@ -99,14 +103,14 @@ export default function History({ loaderData }: Route.ComponentProps) {
 							</time>
 						</li>
 					))}
-				</ul>
+				</ol>
 			) : (
 				<p className="mt-8 text-muted">
 					{stats.total === 0 ? (
 						<>
 							還沒有作答紀錄。
-							<Link to={`${base}/questions`} className="text-accent hover:underline">
-								去題目列表開始練習 →
+							<Link to={`${base}/questions`} className={linkClass}>
+								到題目列表開始練習
 							</Link>
 						</>
 					) : (

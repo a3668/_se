@@ -13,6 +13,7 @@ import { parseId } from "../lib/params";
 import { parseChoices } from "../lib/parse-choices";
 import { getAdjacentQuestions, getQuestion } from "../lib/queries.server";
 import type { Question as QuestionData } from "../lib/types";
+import { backLinkClass, buttonClass, linkClass } from "../lib/ui";
 import type { Route } from "./+types/question";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -102,41 +103,38 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 	}
 	const signInUrl = `/sign-in?redirect_url=${encodeURIComponent(location.pathname + location.search)}`;
 	const recordStatus = !signedIn ? (
-		<Link to={signInUrl} className="text-accent hover:underline">
-			登入後可保存作答紀錄 →
+		<Link to={signInUrl} className={linkClass}>
+			登入後可保存作答紀錄
 		</Link>
 	) : fetcher.state !== "idle" ? (
 		<span className="text-muted">記錄中…</span>
 	) : fetcher.data?.ok ? (
 		<span className="text-muted">已記錄到作答紀錄</span>
 	) : fetcher.data ? (
-		<span className="text-rose-700 dark:text-rose-400">記錄失敗:{fetcher.data.error}</span>
+		<span className="font-medium text-fg">記錄失敗：{fetcher.data.error}</span>
 	) : null;
 
 	return (
 		<article>
-			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<Link
-					to={backTo}
-					className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg-soft hover:bg-subtle"
-				>
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+				<Link to={backTo} className={backLinkClass}>
 					← 返回列表
 				</Link>
-				<nav aria-label="麵包屑" className="flex flex-wrap gap-1 text-sm text-muted">
-					<Link to={base} className="text-accent hover:underline">{course.name}</Link>
-					<span>/</span>
-					<Link to={chapterUrl} className="text-accent hover:underline">{question.chapterTitle}</Link>
+				<nav aria-label="麵包屑" className="flex flex-wrap gap-1.5 text-muted">
+					<Link to={base} className="hover:text-fg">{course.name}</Link>
+					<span aria-hidden="true">/</span>
+					<Link to={chapterUrl} className="hover:text-fg">{question.chapterTitle}</Link>
 				</nav>
 			</div>
 
-			<div className="mt-3 flex items-center gap-2">
-				<h1 className="text-2xl font-bold text-fg">第 {question.number} 題</h1>
+			<div className="mt-4 flex items-center gap-3">
+				<h1 className="font-serif text-3xl font-bold text-fg">第 {question.number} 題</h1>
 				<TypeBadge type={question.type} />
 			</div>
 
-			{/* 電腦版左右兩欄:左邊題目(捲動時固定),右邊作答區 */}
-			<div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
-				<section className="rounded-xl border border-line bg-surface p-6 text-body lg:sticky lg:top-24">
+			{/* 電腦版左右兩欄:左邊卷面(捲動時固定),右邊作答區 */}
+			<div className="mt-8 grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
+				<section className="rounded-[2px] border border-line bg-surface p-6 text-body sm:p-8 lg:sticky lg:top-6">
 					<Markdown>{quiz ? quiz.stem : question.content}</Markdown>
 				</section>
 
@@ -156,33 +154,30 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 				)}
 			</div>
 
-			<nav className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
+			<nav
+				aria-label="上一題與下一題"
+				className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm"
+			>
 				{prev ? (
-					<Link to={`${base}/questions/${prev.id}`} state={backState} className="text-accent hover:underline">
-						← 第 {prev.number} 題
+					<Link to={`${base}/questions/${prev.id}`} state={backState} className="font-medium text-fg-soft hover:text-fg">
+						← 上一題：第 {prev.number} 題
 					</Link>
 				) : (
 					<span />
 				)}
-				<div className="flex flex-wrap gap-2">
-					{fromRandom ? (
-						<Link to={randomUrl} className="rounded-lg bg-primary px-4 py-2 text-on-primary hover:bg-primary-hover">
-							再抽一題 →
-						</Link>
-					) : next ? (
-						<Link
-							to={`${base}/questions/${next.id}`}
-							state={backState}
-							className="rounded-lg bg-primary px-4 py-2 text-on-primary hover:bg-primary-hover"
-						>
-							下一題:第 {next.number} 題 →
-						</Link>
-					) : (
-						<Link to={backTo} className="rounded-lg border border-line-strong px-4 py-2 text-fg-soft hover:bg-subtle">
-							本章結束,回到題目列表
-						</Link>
-					)}
-				</div>
+				{fromRandom ? (
+					<Link to={randomUrl} className={buttonClass("primary")}>
+						再抽一題
+					</Link>
+				) : next ? (
+					<Link to={`${base}/questions/${next.id}`} state={backState} className={buttonClass("primary")}>
+						下一題：第 {next.number} 題
+					</Link>
+				) : (
+					<Link to={backTo} className={buttonClass("secondary")}>
+						本章已作答完，返回題目列表
+					</Link>
+				)}
 			</nav>
 		</article>
 	);
@@ -210,13 +205,16 @@ function getQuiz(question: QuestionData) {
 	return null;
 }
 
+/** 問答題:展開後顯示在卷面下方的參考答案,用正解的綠色標示 */
 function AnswerReveal({ answer }: { answer: string | null }) {
 	return (
-		<details className="rounded-xl border border-line bg-surface">
-			<summary className="cursor-pointer select-none px-6 py-4 font-medium text-fg">
-				查看參考答案
+		<details className="group">
+			<summary className={`cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden ${buttonClass("secondary")}`}>
+				<span className="group-open:hidden">查看參考答案</span>
+				<span className="hidden group-open:inline">收起參考答案</span>
 			</summary>
-			<div className="border-t border-line px-6 py-4 text-fg-soft">
+			<div className="mt-5 border-t-2 border-ok pt-5 text-fg-soft">
+				<h2 className="mb-2 font-serif text-lg font-bold text-fg">參考答案</h2>
 				{answer ? <Markdown>{answer}</Markdown> : <p className="text-muted">答案尚未提供。</p>}
 			</div>
 		</details>

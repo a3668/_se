@@ -3,8 +3,25 @@
 /* 由 <html class="dark"> 控制深色模式(見 app/lib/theme.ts) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * 視覺方向:試卷與答案卡。
+ * 題目、標題用明體(襯線),介面用黑體;批改時綠色代表正解、紅筆代表錯誤。
+ * 字級以 1.25 為比例:13 / 16 / 20 / 25 / 31 / 39。
+ */
 @theme {
 	--font-sans: "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+	--font-serif: "Noto Serif TC", ui-serif, "Songti TC", serif;
+
+	--text-xs: 0.8125rem;
+	--text-xs--line-height: 1.5;
+	--text-xl: 1.25rem;
+	--text-xl--line-height: 1.6;
+	--text-2xl: 1.5625rem;
+	--text-2xl--line-height: 1.4;
+	--text-3xl: 1.953rem;
+	--text-3xl--line-height: 1.3;
+	--text-4xl: 2.441rem;
+	--text-4xl--line-height: 1.2;
 }
 
 /* 語意化色票:元件用 bg-surface、text-fg 等 class,深淺色只在這裡切換 */
@@ -22,74 +39,82 @@
 	--color-line-strong: var(--line-strong);
 	--color-accent: var(--accent);
 	--color-accent-soft: var(--accent-soft);
-	--color-accent-ring: var(--accent-ring);
-	--color-accent-border: var(--accent-border);
 	--color-primary: var(--primary);
 	--color-primary-hover: var(--primary-hover);
 	--color-on-primary: var(--on-primary);
-	--color-inverse: var(--inverse);
-	--color-inverse-hover: var(--inverse-hover);
-	--color-on-inverse: var(--on-inverse);
+	--color-graphite: var(--graphite);
+	--color-pen: var(--pen);
+	--color-ok: var(--ok);
 }
 
 :root {
 	color-scheme: light;
-	--page: var(--color-stone-50);
-	--surface: var(--color-white);
-	--subtle: var(--color-stone-100);
-	--fg: var(--color-stone-900);
-	--body: var(--color-stone-800);
-	--fg-soft: var(--color-stone-700);
-	--secondary: var(--color-stone-600);
-	--muted: var(--color-stone-500);
-	--faint: var(--color-stone-400);
-	--line: var(--color-stone-200);
-	--line-strong: var(--color-stone-300);
-	--accent: var(--color-indigo-700);
-	--accent-soft: var(--color-indigo-50);
-	--accent-ring: var(--color-indigo-100);
-	--accent-border: var(--color-indigo-300);
-	--primary: var(--color-indigo-600);
-	--primary-hover: var(--color-indigo-700);
-	--on-primary: var(--color-white);
-	--inverse: var(--color-stone-900);
-	--inverse-hover: var(--color-stone-700);
-	--on-inverse: var(--color-white);
+	/* 試卷紙:偏冷的灰綠紙色 */
+	--page: #f5f6f2;
+	/* 卷面 */
+	--surface: #ffffff;
+	--subtle: #eceee8;
+	/* 墨:藍黑墨水 */
+	--fg: #1b2430;
+	--body: #232c38;
+	--fg-soft: #3a4350;
+	--secondary: #525b66;
+	--muted: #636b74;
+	--faint: #9198a0;
+	/* 格線 */
+	--line: #d3d7cf;
+	--line-strong: #b4b9b0;
+	/* 藍筆:連結與焦點 */
+	--accent: #23439c;
+	--accent-soft: #e8ecf6;
+	/* 主要按鈕用墨色 */
+	--primary: #1b2430;
+	--primary-hover: #34404f;
+	--on-primary: #f5f6f2;
+	/* 2B 鉛筆:塗滿的答案卡格子 */
+	--graphite: #3b3f45;
+	/* 紅筆:批改時的錯誤 */
+	--pen: #c21f2f;
+	/* 綠筆:批改時的正解 */
+	--ok: #1f7a4a;
 }
 
 :root.dark {
 	color-scheme: dark;
-	--page: var(--color-stone-950);
-	--surface: var(--color-stone-900);
-	--subtle: var(--color-stone-800);
-	--fg: var(--color-stone-100);
-	--body: var(--color-stone-200);
-	--fg-soft: var(--color-stone-300);
-	--secondary: var(--color-stone-400);
-	--muted: var(--color-stone-400);
-	--faint: var(--color-stone-500);
-	--line: var(--color-stone-800);
-	--line-strong: var(--color-stone-700);
-	--accent: var(--color-indigo-400);
-	--accent-soft: color-mix(in oklab, var(--color-indigo-950) 60%, transparent);
-	--accent-ring: var(--color-indigo-900);
-	--accent-border: var(--color-indigo-700);
-	--primary: var(--color-indigo-500);
-	--primary-hover: var(--color-indigo-400);
-	--on-primary: var(--color-white);
-	--inverse: var(--color-stone-100);
-	--inverse-hover: var(--color-stone-300);
-	--on-inverse: var(--color-stone-900);
+	--page: #15181c;
+	--surface: #1c2026;
+	--subtle: #242930;
+	--fg: #e4e6e1;
+	--body: #d4d7d1;
+	--fg-soft: #bec2bc;
+	--secondary: #a3a8a2;
+	--muted: #8c918c;
+	--faint: #6a6f6b;
+	--line: #2e343c;
+	--line-strong: #434a53;
+	--accent: #8fa8e8;
+	--accent-soft: color-mix(in oklab, #8fa8e8 14%, transparent);
+	--primary: #e4e6e1;
+	--primary-hover: #ffffff;
+	--on-primary: #15181c;
+	--graphite: #c9ccd1;
+	--pen: #f0605a;
+	--ok: #5cc48a;
 }
 
 html,
 body {
-	@apply bg-page text-body antialiased;
+	@apply bg-page font-sans text-body antialiased;
 }
 
-/* 題目 Markdown 內容 */
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* 題目 Markdown 內容:像印出來的試卷 */
 .markdown {
-	@apply leading-relaxed;
+	@apply max-w-[40em] font-serif leading-[1.85];
 }
 .markdown > * + * {
 	@apply mt-3;
@@ -101,14 +126,14 @@ body {
 	@apply list-disc pl-6;
 }
 .markdown code {
-	@apply rounded bg-subtle px-1 py-0.5 text-sm;
+	@apply rounded-[2px] bg-subtle px-1 py-0.5 font-mono text-sm;
 }
 .markdown pre {
-	@apply overflow-x-auto rounded-lg bg-stone-900 p-4 text-sm leading-snug text-stone-100 dark:bg-stone-950 dark:ring-1 dark:ring-stone-800;
+	@apply overflow-x-auto rounded-[2px] border border-line bg-subtle p-4 text-sm leading-snug text-fg;
 }
 .markdown pre code {
 	@apply bg-transparent p-0;
 }
 .markdown table {
-	@apply block overflow-x-auto text-sm;
+	@apply block overflow-x-auto font-sans text-sm;
 }

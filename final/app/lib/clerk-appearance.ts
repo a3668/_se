@@ -12,8 +12,8 @@ export const clerkAppearance = {
 		colorInput: "var(--surface)",
 		colorInputForeground: "var(--fg)",
 		colorBorder: "var(--line-strong)",
-		colorRing: "var(--accent-ring)",
+		colorRing: "var(--accent)",
 		fontFamily: '"Noto Sans TC", ui-sans-serif, system-ui, sans-serif',
-		borderRadius: "0.75rem",
+		borderRadius: "4px",
 	},
 } as const;

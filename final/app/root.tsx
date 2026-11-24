@@ -16,6 +16,7 @@ import "./app.css";
 import { clerkAppearance } from "./lib/clerk-appearance";
 import { clerkAuthMiddleware } from "./lib/clerk.server";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
+import { buttonClass } from "./lib/ui";
 
 // Clerk 的 getAuth / rootAuthLoader 都要先經過這個 middleware
 export const middleware: Route.MiddlewareFunction[] = [clerkAuthMiddleware];
@@ -28,7 +29,7 @@ export const links: Route.LinksFunction = () => [
 	{ rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
 	{
 		rel: "stylesheet",
-		href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap",
+		href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap",
 	},
 ];
 
@@ -84,13 +85,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
 	return (
 		<main className="mx-auto max-w-3xl p-6 pt-16">
-			<h1 className="text-2xl font-bold">{message}</h1>
+			<h1 className="font-serif text-3xl font-bold text-fg">{message}</h1>
 			<p className="mt-2 text-secondary">{details}</p>
-			<Link to="/" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
-				← 回首頁
+			<Link to="/" className={`mt-6 inline-block ${buttonClass("secondary")}`}>
+				回首頁
 			</Link>
 			{stack && (
-				<pre className="mt-4 w-full overflow-x-auto rounded bg-subtle p-4 text-sm">
+				<pre className="mt-6 w-full overflow-x-auto rounded-[2px] border border-line bg-subtle p-4 text-sm">
 					<code>{stack}</code>
 				</pre>
 			)}

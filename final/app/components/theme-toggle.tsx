@@ -60,7 +60,7 @@ export function ThemeToggle() {
 		<div
 			role="group"
 			aria-label="顯示主題"
-			className="flex shrink-0 rounded-lg border border-line-strong bg-surface p-0.5"
+			className="flex shrink-0 rounded-[4px] border border-line-strong bg-surface p-0.5"
 		>
 			{OPTIONS.map((option) => {
 				const active = preference === option.value;
@@ -72,7 +72,7 @@ export function ThemeToggle() {
 						aria-pressed={active}
 						aria-label={option.label}
 						title={option.label}
-						className={`rounded-md p-1.5 transition ${active ? "bg-subtle text-fg" : "text-muted hover:text-fg"}`}
+						className={`rounded-[3px] p-1.5 ${active ? "bg-subtle text-fg" : "text-muted hover:text-fg"}`}
 					>
 						<svg
 							viewBox="0 0 24 24"
