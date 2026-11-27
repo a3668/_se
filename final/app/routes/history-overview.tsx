@@ -37,7 +37,7 @@ export default function HistoryOverview({ loaderData }: Route.ComponentProps) {
 			<h1 className="font-serif text-3xl font-bold text-fg">作答紀錄</h1>
 			<div aria-live="polite">
 				{overall.total > 0 ? (
-					<StatList stats={overall} className="mt-6 max-w-xl" large />
+					<StatList stats={overall} className="mt-6 max-w-xl" boxed />
 				) : (
 					<p className="mt-3 text-lg text-fg-soft">
 						還沒有作答紀錄。選擇題和是非題送出答案後會記錄在這裡。
@@ -85,27 +85,32 @@ export default function HistoryOverview({ loaderData }: Route.ComponentProps) {
 	);
 }
 
-/** 作答次數、答對次數、正確率三格數字 */
+/**
+ * 作答次數、答對次數、正確率三格數字,格子之間只用直線分隔。
+ * boxed:放在 page 上時包成卷面容器(規範 6.3-B);放在卡片裡時不加外框。
+ */
 function StatList({
 	stats,
 	className = "",
-	large = false,
+	boxed = false,
 }: {
 	stats: { total: number; correct: number };
 	className?: string;
-	large?: boolean;
+	boxed?: boolean;
 }) {
 	const items = [
 		{ label: "作答", value: stats.total, unit: "次" },
 		{ label: "答對", value: stats.correct, unit: "次" },
 		{ label: "正確率", value: correctRate(stats), unit: "%" },
 	];
+	const container = boxed ? "rounded-sheet border border-line bg-surface" : "";
+	const cell = boxed ? "px-5 py-4" : "px-4 py-1 first:pl-0";
 	return (
-		<dl className={`grid grid-cols-3 divide-x divide-line border-y border-line ${className}`}>
+		<dl className={`grid grid-cols-3 divide-x divide-line ${container} ${className}`}>
 			{items.map((item) => (
-				<div key={item.label} className="px-3 py-3 first:pl-0">
+				<div key={item.label} className={cell}>
 					<dt className="text-xs text-muted">{item.label}</dt>
-					<dd className={`mt-1 font-serif font-bold text-fg tabular-nums ${large ? "text-3xl" : "text-2xl"}`}>
+					<dd className={`mt-1 font-serif font-bold text-fg tabular-nums ${boxed ? "text-3xl" : "text-2xl"}`}>
 						{item.value}
 						<span className="ml-0.5 font-sans text-sm font-normal text-secondary">{item.unit}</span>
 					</dd>

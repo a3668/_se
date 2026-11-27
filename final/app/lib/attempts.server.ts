@@ -85,3 +85,29 @@ export async function attemptStatsByCourse(
 		.all<AttemptStats & { courseId: number }>();
 	return new Map(results.map(({ courseId, total, correct }) => [courseId, { total, correct }]));
 }
+
+/**
+ * 指定題目各自「最近一次」作答是否答對,key 是 question id;沒作答過的題目不會出現。
+ * 給題目列表顯示每題的作答狀態,一次只查一頁的題目。
+ */
+export async function latestResults(
+	db: D1Database,
+	userId: string,
+	questionIds: number[],
+): Promise<Map<number, boolean>> {
+	if (questionIds.length === 0) return new Map();
+	const placeholders = questionIds.map(() => "?").join(", ");
+	const { results } = await db
+		.prepare(
+			`SELECT questionId, isCorrect FROM (
+			   SELECT question_id AS questionId, is_correct AS isCorrect,
+			          ROW_NUMBER() OVER (PARTITION BY question_id ORDER BY created_at DESC, id DESC) AS rn
+			   FROM attempts
+			   WHERE user_id = ? AND question_id IN (${placeholders})
+			 )
+			 WHERE rn = 1`,
+		)
+		.bind(userId, ...questionIds)
+		.all<{ questionId: number; isCorrect: number }>();
+	return new Map(results.map((r) => [r.questionId, r.isCorrect === 1]));
+}

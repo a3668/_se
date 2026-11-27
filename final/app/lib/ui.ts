@@ -54,5 +54,5 @@ export const courseCardFooterClass =
 /** 題目卷面 */
 export const sheetClass = "rounded-sheet border border-line bg-surface p-6 sm:p-8";
 
-/** 放在 page 上的格線列,hover 往上一層到 subtle */
+/** 列表列的 hover:不論列在 page 或 surface 上都用 subtle(規範 3、6.3) */
 export const rowHoverClass = `hover:bg-subtle ${colorTransition}`;

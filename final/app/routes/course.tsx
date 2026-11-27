@@ -43,11 +43,12 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 			{chapters.length === 0 ? (
 				<p className="mt-4 text-muted">這門課還沒有題目。</p>
 			) : (
-				<ol className="mt-4 border-t border-line">
+				// 每章一張獨立卡片:章節資訊和右側動作框在同一個容器裡,掃視時容易對應
+				<ol className="mt-6 space-y-3">
 					{chapters.map((c) => (
 						<li
 							key={c.id}
-							className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-5"
+							className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-sheet border border-line bg-surface p-5 sm:p-6"
 						>
 							<div className="min-w-0 flex-1">
 								<Link
