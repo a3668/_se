@@ -78,6 +78,8 @@ def normalize_anthropic(resp):
 1. **在 `to_anthropic()` 裡把 system 留在 messages 裡**：真的送給 Anthropic 會收到 400，它不接受 `role: "system"`。
 2. **在 `normalize_openai()` 裡拿掉 `json.loads`**：`arguments` 變成字串，agent 呼叫工具時 `args["path"]` 會出錯。這就是為什麼要在**收到的那一刻**就轉好，不要讓字串流進 agent 裡。
 3. **把 tool 結果在 Anthropic 格式裡用 `role: "tool"`**：Anthropic 沒有這個角色，會被拒絕。
+4. **一次多個工具時，每個結果各包一則 user 訊息**：Anthropic 要求同一輪所有 `tool_result` 放在**緊接著的同一則** user 訊息裡。`to_anthropic()` 遇到連續的 tool 訊息會合併成一則。
+5. **只統一工具呼叫，不統一結束原因**：OpenAI 正常結束是 `stop`、Anthropic 是 `end_turn`；被截斷時一個是 `length`、一個是 `max_tokens`。`FINISH_REASONS` 把它們對成同一組值，agent 才真的不用知道對面是誰。
 4. **自己加一個 `to_gemini()`**：照著上面的對照表寫寫看，是理解「轉接頭」最好的練習。
 
 ## mid3 怎麼做

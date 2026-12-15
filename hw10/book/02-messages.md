@@ -24,7 +24,7 @@
 
 ## 最小程式
 
-[code/ch02_memory.py](code/ch02_memory.py) 是一個能聊天的程式，加了三個觀察用的指令：
+[code/ch02_messages.py](code/ch02_messages.py) 是一個能聊天的程式，加了三個觀察用的指令：
 
 | 指令 | 作用 |
 |---|---|
@@ -120,7 +120,7 @@ async chat(context: string | null, options = {}) {
   this.appendAssistantResponse(response);
 ```
 
-跟 ch02_memory.py 的兩行 `append` 是同一件事。差別在中間那段 `maybeAutoCompactHistory()` 和 `buildRequestMessages()`：送出前會先檢查有沒有太長、需不需要壓縮。這是第 7 章的內容。
+跟 ch02_messages.py 的兩行 `append` 是同一件事。差別在中間那段 `maybeAutoCompactHistory()` 和 `buildRequestMessages()`：送出前會先檢查有沒有太長、需不需要壓縮。這是第 7 章的內容。
 
 ## 對話練習
 

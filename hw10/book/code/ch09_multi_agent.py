@@ -69,7 +69,10 @@ def evaluate(task, verification, result):
 
     def execute(name, args):
         if name == "submit_verdict":
-            verdict.update(status=args.get("status", "fail"), reason=args.get("reason", ""))
+            status = args.get("status")
+            if status not in ("pass", "fail"):  # enum 只是說明書，模型不一定照做，程式要自己檢查
+                return f"錯誤：status 只能是 pass 或 fail，你給的是 {status!r}，請重新提交。"
+            verdict.update(status=status, reason=args.get("reason", ""))
             return "已收到，請結束。"
         if name == "run_shell" and check_shell(args.get("command", ""))[0] != "allow":
             return "Evaluator 只能執行唯讀白名單內的指令。"
@@ -90,14 +93,31 @@ def planner_execute(name, args):
 
 if __name__ == "__main__":
     messages = [{"role": "system", "content": PLANNER_SYSTEM}]
-    print(f"多 Agent 範例（工作區：{WORKSPACE}，輸入 exit 離開）")
+    print(f"多 Agent 範例（工作區：{WORKSPACE}，輸入 exit 或 /exit 離開）")
     while True:
-        user = input("\n你：").strip()
-        if user in ("exit", "quit"):
+        try:
+            user = input("\n你：").strip()
+        except (EOFError, KeyboardInterrupt):  # Ctrl+D / Ctrl+C 直接離開，不噴 traceback
+            print()
             break
+        if user.lower() in ("exit", "quit", "/exit", "/quit"):
+            break
+        if user.startswith("/"):  # 斜線開頭一律當指令，不送給模型
+            print(f"（未知指令：{user}）")
+            continue
         if not user:
             continue
+        start = len(messages)
         messages.append({"role": "user", "content": user})
-        answer = run_agent(messages, [RUN_EXECUTOR], planner_execute, max_steps=5, log=log("P "))
+        try:
+            answer = run_agent(messages, [RUN_EXECUTOR], planner_execute, max_steps=5, log=log("P "))
+        except KeyboardInterrupt:  # 執行中按 Ctrl+C：只中斷這一輪
+            del messages[start:]   # 撤掉這一輪的半成品（可能有 tool_calls 還沒拿到結果）
+            print("\n（已中斷這一輪）")
+            continue
+        except Exception as e:     # 網路或 API 錯誤：同樣撤掉，讓使用者重試
+            del messages[start:]
+            print(f"（呼叫失敗：{e}）")
+            continue
         print(f"\nPlanner：{answer}")
         print(f"（Planner 的 messages 有 {len(messages)} 則；Executor/Evaluator 的對話不會塞進來）")

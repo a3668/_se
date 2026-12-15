@@ -103,8 +103,11 @@ def run_agent(messages, tools, execute_tool, max_steps=10, log=print):
             except json.JSONDecodeError as e:
                 result = f"錯誤：參數不是合法 JSON（{e}），請重新呼叫。"
             else:
-                log(f"  [{step}] {name} {args}")
-                result = execute_tool(name, args)
+                if isinstance(args, dict):
+                    log(f"  [{step}] {name} {args}")
+                    result = execute_tool(name, args)
+                else:  # 合法 JSON 但不是物件，例如 null、[]、"a.py"
+                    result = "錯誤：參數必須是 JSON 物件（{...}），請重新呼叫。"
 
             if len(result) > MAX_TOOL_OUTPUT:
                 result = result[:MAX_TOOL_OUTPUT] + f"\n…（已截斷，原長 {len(result)} 字）"
@@ -119,12 +122,30 @@ SYSTEM = """你是一個能操作電腦的助理，用繁體中文回答。
 
 if __name__ == "__main__":
     messages = [{"role": "system", "content": SYSTEM}]
-    print(f"Agent Loop 範例（工作目錄：{os.getcwd()}，輸入 exit 離開）")
+    print(f"Agent Loop 範例（工作目錄：{os.getcwd()}，輸入 exit 或 /exit 離開）")
     while True:
-        user = input("\n你：").strip()
-        if user in ("exit", "quit"):
+        try:
+            user = input("\n你：").strip()
+        except (EOFError, KeyboardInterrupt):  # Ctrl+D / Ctrl+C 直接離開，不噴 traceback
+            print()
             break
+        if user.lower() in ("exit", "quit", "/exit", "/quit"):
+            break
+        if user.startswith("/"):  # 斜線開頭一律當指令，不送給模型
+            print(f"（未知指令：{user}）")
+            continue
         if not user:
             continue
+        start = len(messages)
         messages.append({"role": "user", "content": user})
-        print(f"AI：{run_agent(messages, TOOLS, execute_tool)}")
+        try:
+            answer = run_agent(messages, TOOLS, execute_tool)
+        except KeyboardInterrupt:  # 執行中按 Ctrl+C：只中斷這一輪
+            del messages[start:]   # 撤掉這一輪的半成品（可能有 tool_calls 還沒拿到結果）
+            print("\n（已中斷這一輪）")
+            continue
+        except Exception as e:     # 網路或 API 錯誤：同樣撤掉，讓使用者重試
+            del messages[start:]
+            print(f"（呼叫失敗：{e}）")
+            continue
+        print(f"AI：{answer}")

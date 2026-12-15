@@ -52,7 +52,11 @@ def to_anthropic(messages, tools):
         if m["role"] == "tool":
             # 沒有 role=tool：工具結果是「user 訊息裡的 tool_result 區塊」
             block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
-            out.append({"role": "user", "content": [block]})
+            prev = out[-1] if out else None
+            if prev and prev["role"] == "user" and prev["content"][-1]["type"] == "tool_result":
+                prev["content"].append(block)  # 一次多個工具：結果要放在同一則 user 訊息裡
+            else:
+                out.append({"role": "user", "content": [block]})
             continue
         blocks = []
         if m["content"]:
@@ -70,13 +74,23 @@ def to_anthropic(messages, tools):
 
 # ─── 收到後：各家 → 內部（normalizer） ───
 
+# 結束原因也要統一，不然 agent 還是得知道對面是哪一家
+FINISH_REASONS = {
+    "stop": "stop", "end_turn": "stop", "stop_sequence": "stop",  # 正常講完
+    "length": "length", "max_tokens": "length",                   # 被長度上限截斷
+}
+
+
+def unify_finish(reason):
+    return FINISH_REASONS.get(reason, reason)  # 不認得的（例如 content_filter）原樣保留
+
 def normalize_openai(resp):
     msg = resp["choices"][0]["message"]
     calls = [{"id": c["id"], "name": c["function"]["name"],
               "arguments": json.loads(c["function"]["arguments"] or "{}")}
              for c in msg.get("tool_calls") or []]
     return {"content": msg.get("content"), "tool_calls": calls,
-            "finish": "tool_calls" if calls else resp["choices"][0].get("finish_reason")}
+            "finish": "tool_calls" if calls else unify_finish(resp["choices"][0].get("finish_reason"))}
 
 
 def normalize_anthropic(resp):
@@ -84,7 +98,7 @@ def normalize_anthropic(resp):
     calls = [{"id": b["id"], "name": b["name"], "arguments": b["input"]}
              for b in resp["content"] if b["type"] == "tool_use"]
     return {"content": text, "tool_calls": calls,
-            "finish": "tool_calls" if calls else resp.get("stop_reason")}
+            "finish": "tool_calls" if calls else unify_finish(resp.get("stop_reason"))}
 
 
 openai_response = {

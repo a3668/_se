@@ -10,7 +10,7 @@
 |---|---|---|---|
 | [00](00-preface.md) | 前言：怎麼用這本書 | 學習方法：對話 → 寫程式 → 寫書 | — |
 | [01](01-api.md) | LLM API 就是一個 HTTP 請求 | 怎麼跟遠端的模型講話 | [ch01_api.py](code/ch01_api.py) |
-| [02](02-messages.md) | 模型沒有記憶 | 為什麼它記得上一句 | [ch02_memory.py](code/ch02_memory.py) |
+| [02](02-messages.md) | 模型沒有記憶 | 為什麼它記得上一句 | [ch02_messages.py](code/ch02_messages.py) |
 | [03](03-text-tools.md) | 讓模型動手：文字標籤 | 只會吐文字的模型怎麼執行指令 | [ch03_text_tools.py](code/ch03_text_tools.py) |
 | [04](04-tool-calling.md) | 原生 Tool Calling | 讓「呼叫工具」變成結構化資料 | [ch04_tool_calling.py](code/ch04_tool_calling.py) |
 | [05](05-agent-loop.md) | Agent Loop | 一次工具不夠，要循環到什麼時候 | [ch05_agent_loop.py](code/ch05_agent_loop.py) |
