@@ -41,11 +41,11 @@
 
 Evaluator 怎麼告訴程式「通過」或「不通過」？如果讓它用文字回答，又回到第 3 章的解析問題（「看起來大致沒問題，但有一個小地方……」算通過嗎？）。
 
-解法是給它一個 `submit_verdict` 工具，參數是 `status: "pass" | "fail"` 加上 `reason`。**用 JSON Schema 的 `enum` 強制它在幾個選項中選一個。**程式從工具參數讀判決，不用猜。
+解法是給它一個 `submit_verdict` 工具，參數是 `status: "pass" | "fail"` 加上 `reason`。**用 JSON Schema 的 `enum` 限定它在幾個選項中選一個。**程式從工具參數讀判決，不用猜。不過 `enum` 只是寫在說明書上，模型還是可能交出 `"looks good"`，所以程式收到後要再檢查一次，不合格就請它重交。
 
 ## 最小程式
 
-[code/ch09_multi_agent.py](code/ch09_multi_agent.py) 約 100 行，四個角色全部重用第 5 章的 `run_agent()` 和第 6 章的 `guarded_execute()`：
+[code/ch09_multi_agent.py](code/ch09_multi_agent.py) 約 120 行，四個角色全部重用第 5 章的 `run_agent()` 和第 6 章的 `guarded_execute()`：
 
 ```python
 def run_executor(task, verification=""):
@@ -72,7 +72,9 @@ def evaluate(task, verification, result):
     verdict = {"status": "fail", "reason": "Evaluator 沒有提交結論"}   # 預設不通過
     def execute(name, args):
         if name == "submit_verdict":
-            verdict.update(status=args["status"], reason=args["reason"])
+            if args.get("status") not in ("pass", "fail"):   # enum 只是說明書，程式要自己檢查
+                return "錯誤：status 只能是 pass 或 fail，請重新提交。"
+            verdict.update(status=args["status"], reason=args.get("reason", ""))
             return "已收到，請結束。"
         ...
 ```

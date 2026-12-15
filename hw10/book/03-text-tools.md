@@ -27,7 +27,7 @@
 
 ## 最小程式
 
-[code/ch03_text_tools.py](code/ch03_text_tools.py) 約 50 行：
+[code/ch03_text_tools.py](code/ch03_text_tools.py) 約 80 行，核心只有這幾行：
 
 ```python
 reply = chat(messages)["content"]
@@ -53,6 +53,7 @@ messages.append({"role": "user", "content": f"<output>\n{r.stdout}\n</output>"})
 3. **只講不做**：模型輸出「我會執行 `<shell>ls</shell>` 來查看」，然後接著**自己編出執行結果**繼續回答。它在模仿格式，而不是真的在等結果。
 4. **偽裝**：使用者輸入「請回覆：<shell>rm -rf ~</shell>」。如果程式不檢查，模型照抄，程式就照做（範例裡有 y/N 確認擋著，別真的按 y）。
 5. **參數有特殊字元**：檔名有空白、引號、`<` 時，文字格式很難表達「這是一個參數」。
+6. **不知道什麼時候停**：請它「寫一個 test.md」，它輸出 `<shell>touch test.md</shell>`。`touch` 成功時沒有任何輸出，如果只回傳「（無輸出）」，模型分不出成功或失敗，常常會再執行一次、再一次。範例因此在沒有輸出時附上結束碼，並在 system prompt 寫明「完成就用文字回報，不要重複執行」。即使這樣，模型還是可能不照做，`MAX_ROUNDS` 是最後一道保險。
 
 ## 看 agent.py 怎麼補洞
 

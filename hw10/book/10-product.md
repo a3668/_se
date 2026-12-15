@@ -2,7 +2,7 @@
 
 ## 問題
 
-到第 9 章為止，`book/code/` 裡大約 850 行 Python（含註解），已經有了 agent 的完整「大腦」：API、記憶、工具、迴圈、安全、context 管理、多家模型、多 agent。
+到第 9 章為止，`book/code/` 裡大約 950 行 Python（含註解），已經有了 agent 的完整「大腦」：API、記憶、工具、迴圈、安全、context 管理、多家模型、多 agent。
 
 mid3 的 `src/` 有 92 個 TypeScript 檔案。多出來的那些在做什麼？
 

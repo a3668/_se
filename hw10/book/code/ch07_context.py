@@ -68,8 +68,11 @@ def load_memory():
 
 
 def remember(fact):
+    fact = " ".join(fact.split())  # 多行、多餘空白壓成一行，memory.md 才能一行一條
+    if not fact:
+        return "錯誤：沒有要記住的內容。"
     existing = load_memory().splitlines()
-    line = f"- {fact.strip()}"
+    line = f"- {fact}"
     if line in existing:
         return "已經記過了。"
     with open(MEMORY_FILE, "a", encoding="utf-8") as f:
@@ -106,27 +109,51 @@ def build_system():
 if __name__ == "__main__":
     messages = [{"role": "system", "content": build_system()}]
     tools = TOOLS + [MEMORY_TOOL]
-    print(f"有記憶管理的 Agent（預算 {TOKEN_BUDGET} tokens，輸入 exit 離開）")
+    print(f"有記憶管理的 Agent（預算 {TOKEN_BUDGET} tokens，指令：/context、/compact、/memory，輸入 exit 或 /exit 離開）")
     while True:
-        user = input("\n你：").strip()
-        if user in ("exit", "quit"):
+        try:
+            user = input("\n你：").strip()
+        except (EOFError, KeyboardInterrupt):  # Ctrl+D / Ctrl+C 直接離開，不噴 traceback
+            print()
+            break
+        if user.lower() in ("exit", "quit", "/exit", "/quit"):
             break
         if user == "/context":
             print(f"（{len(messages)} 則訊息，約 {estimate_tokens(messages)} tokens / 預算 {TOKEN_BUDGET}）")
             continue
         if user == "/compact":
-            print("（已壓縮）" if compact(messages) else "（太短，不需要壓縮）")
+            try:
+                print("（已壓縮）" if compact(messages) else "（太短，不需要壓縮）")
+            except Exception as e:
+                print(f"（壓縮失敗：{e}）")
             continue
         if user == "/memory":
             print(load_memory() or "（沒有長期記憶）")
+            continue
+        if user.startswith("/"):  # 斜線開頭一律當指令，不送給模型
+            print(f"（未知指令：{user}）")
             continue
         if not user:
             continue
 
         if estimate_tokens(messages) > TOKEN_BUDGET:
             before = estimate_tokens(messages)
-            if compact(messages):
-                print(f"（自動壓縮：約 {before} → {estimate_tokens(messages)} tokens）")
+            try:
+                if compact(messages):
+                    print(f"（自動壓縮：約 {before} → {estimate_tokens(messages)} tokens）")
+            except Exception as e:  # 摘要失敗就先不壓縮，對話照常進行
+                print(f"（自動壓縮失敗：{e}）")
 
+        start = len(messages)
         messages.append({"role": "user", "content": user})
-        print(f"AI：{run_agent(messages, tools, execute)}")
+        try:
+            answer = run_agent(messages, tools, execute)
+        except KeyboardInterrupt:  # 執行中按 Ctrl+C：只中斷這一輪
+            del messages[start:]   # 撤掉這一輪的半成品（可能有 tool_calls 還沒拿到結果）
+            print("\n（已中斷這一輪）")
+            continue
+        except Exception as e:     # 網路或 API 錯誤：同樣撤掉，讓使用者重試
+            del messages[start:]
+            print(f"（呼叫失敗：{e}）")
+            continue
+        print(f"AI：{answer}")

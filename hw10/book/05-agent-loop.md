@@ -54,7 +54,10 @@ def run_agent(messages, tools, execute_tool, max_steps=10, log=print):
             except json.JSONDecodeError as e:
                 result = f"錯誤：參數不是合法 JSON（{e}），請重新呼叫。"
             else:
-                result = execute_tool(name, args)
+                if isinstance(args, dict):           # null、[] 也是合法 JSON，但不能當參數
+                    result = execute_tool(name, args)
+                else:
+                    result = "錯誤：參數必須是 JSON 物件（{...}），請重新呼叫。"
             if len(result) > MAX_TOOL_OUTPUT:
                 result = result[:MAX_TOOL_OUTPUT] + "…（已截斷）"
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})

@@ -54,7 +54,8 @@ for call in tool_calls:
     name = call["function"]["name"]
     args = json.loads(call["function"]["arguments"] or "{}")  # 注意：arguments 是「JSON 字串」
     print(f"\n>>> 模型要求呼叫 {name}({args})，id = {call['id']}")
-    result = list_files(**args) if name == "list_files" else f"未知工具：{name}"
+    # 用 args.get 而不是 **args：模型多給一個沒定義的參數，**args 會直接 TypeError
+    result = list_files(args.get("path", ".")) if name == "list_files" else f"未知工具：{name}"
     messages.append({
         "role": "tool",
         "tool_call_id": call["id"],  # 對應是哪一個呼叫的結果
