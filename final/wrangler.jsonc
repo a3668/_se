@@ -8,6 +8,8 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	// 部署時保留在 Cloudflare 後台設定的 Variables(Clerk 金鑰等),不被這個檔案覆蓋
+	"keep_vars": true,
 	"d1_databases": [
 		{
 			"binding": "DB",

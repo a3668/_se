@@ -1,7 +1,9 @@
 import { Link } from "react-router";
 
+import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { listChapters } from "../lib/queries.server";
+import { backLinkClass, buttonClass } from "../lib/ui";
 import type { Route } from "./+types/course";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -9,7 +11,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-	const db = context.cloudflare.env.DB;
+	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const chapters = await listChapters(db, course.id);
 	return { course, chapters };
@@ -21,63 +23,56 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 	const base = `/${course.slug}`;
 
 	return (
-		<div>
-			<h1 className="text-2xl font-bold text-stone-900">{course.name}</h1>
-			{course.description && <p className="mt-1 text-stone-600">{course.description}</p>}
+		<div className="max-w-4xl">
+			<Link to="/" className={backLinkClass}>
+				← 所有課程
+			</Link>
+			<h1 className="mt-3 font-serif text-3xl font-bold text-fg">{course.name}</h1>
+			{course.description && <p className="mt-2 text-secondary">{course.description}</p>}
 
-			<div className="mt-4 flex flex-wrap gap-2">
-				<Link
-					to={`${base}/questions`}
-					className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700"
-				>
+			<div className="mt-6 flex flex-wrap gap-3">
+				<Link to={`${base}/questions`} className={buttonClass("primary")}>
 					瀏覽全部 {total} 題
 				</Link>
-				<Link
-					to={`${base}/random`}
-					className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
-				>
-					隨機一題
+				<Link to={`${base}/random`} className={buttonClass("secondary")}>
+					隨機抽一題
 				</Link>
 			</div>
 
-			<h2 className="mt-10 text-lg font-semibold text-stone-900">章節</h2>
+			<h2 className="mt-14 font-serif text-2xl font-bold text-fg">章節</h2>
 			{chapters.length === 0 ? (
-				<p className="mt-4 text-stone-500">這門課還沒有題目。</p>
+				<p className="mt-4 text-muted">這門課還沒有題目。</p>
 			) : (
-				<ul className="mt-3 grid gap-3">
+				// 每章一張獨立卡片:章節資訊和右側動作框在同一個容器裡,掃視時容易對應
+				<ol className="mt-6 space-y-3">
 					{chapters.map((c) => (
 						<li
 							key={c.id}
-							className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-stone-200 bg-white p-5"
+							className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-sheet border border-line bg-surface p-5 sm:p-6"
 						>
 							<div className="min-w-0 flex-1">
 								<Link
 									to={`${base}/questions?chapter=${c.id}`}
-									className="font-medium text-stone-900 hover:text-indigo-700"
+									className="font-serif text-lg font-bold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
 								>
 									{c.title}
 								</Link>
-								<p className="mt-1 text-sm text-stone-500">
-									{c.total} 題 · 可線上作答 {c.quizzable} · 有詳解 {c.withAnswer}
+								<p className="mt-1 text-sm text-muted">
+									{c.total} 題，可線上作答 {c.quizzable} 題，有詳解 {c.withAnswer} 題
 								</p>
 							</div>
-							<div className="flex shrink-0 gap-2 text-sm font-medium">
-								<Link
-									to={`${base}/questions?chapter=${c.id}`}
-									className="rounded-lg bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
-								>
+							<div className="flex shrink-0 gap-2">
+								{/* 列表中每列重複出現的動作用次要按鈕,頁首的主要按鈕才會突出 */}
+								<Link to={`${base}/questions?chapter=${c.id}`} className={buttonClass("secondary", "sm")}>
 									開始練習
 								</Link>
-								<Link
-									to={`${base}/random?chapter=${c.id}`}
-									className="rounded-lg border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100"
-								>
-									隨機
+								<Link to={`${base}/random?chapter=${c.id}`} className={buttonClass("secondary", "sm")}>
+									隨機抽一題
 								</Link>
 							</div>
 						</li>
 					))}
-				</ul>
+				</ol>
 			)}
 		</div>
 	);

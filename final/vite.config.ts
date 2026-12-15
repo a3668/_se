@@ -5,6 +5,13 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
+	// 避免開發時 Clerk 和專案各自載入一份 React / React Router
+	resolve: {
+		dedupe: ["react", "react-dom", "react-router"],
+	},
+	optimizeDeps: {
+		include: ["@clerk/react-router"],
+	},
 	plugins: [
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 		tailwindcss(),
