@@ -12,6 +12,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import "katex/dist/katex.min.css";
 import "./app.css";
 import { clerkAppearance } from "./lib/clerk-appearance";
 import { clerkAuthMiddleware } from "./lib/clerk.server";

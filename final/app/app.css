@@ -151,3 +151,14 @@ body {
 .markdown table {
 	@apply block overflow-x-auto font-sans text-sm;
 }
+.markdown th,
+.markdown td {
+	@apply border border-line px-2 py-1 text-center;
+}
+.markdown th {
+	@apply bg-subtle font-medium;
+}
+/* 長的數學式(矩陣、cases)在窄螢幕上橫向捲動,不撐破版面 */
+.markdown .katex-display {
+	@apply overflow-x-auto overflow-y-hidden py-1;
+}

@@ -20,6 +20,8 @@ export type AttemptRow = {
 	id: number;
 	questionId: number;
 	number: number;
+	/** 題組內的小題順序;單獨的題目為 null */
+	position: number | null;
 	type: "choice" | "truefalse";
 	chapterTitle: string;
 	selected: string;
@@ -47,7 +49,7 @@ export async function listAttempts(
 	const [rows, stats] = await Promise.all([
 		db
 			.prepare(
-				`SELECT a.id, a.question_id AS questionId, q.number, q.type, ch.title AS chapterTitle,
+				`SELECT a.id, a.question_id AS questionId, q.number, q.position, q.type, ch.title AS chapterTitle,
 				        a.selected, q.correct, a.is_correct AS isCorrect, a.created_at AS createdAt
 				 ${where}
 				 ORDER BY a.created_at DESC, a.id DESC

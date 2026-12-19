@@ -85,7 +85,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 									state={backState}
 									className="font-serif font-bold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
 								>
-									第 {attempt.number} 題
+									第 {attempt.number} 題{attempt.position !== null && ` 第 ${attempt.position} 小題`}
 								</Link>
 								<TypeBadge type={attempt.type} />
 								<span className="text-xs text-muted">{attempt.chapterTitle}</span>
