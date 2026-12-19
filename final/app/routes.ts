@@ -15,6 +15,7 @@ export default [
 		route(":course", "routes/course.tsx"),
 		route(":course/questions", "routes/questions.tsx"),
 		route(":course/questions/:id", "routes/question.tsx"),
+		route(":course/groups/:id", "routes/group.tsx"),
 		route(":course/random", "routes/random.ts"),
 		route(":course/history", "routes/history.tsx"),
 	]),

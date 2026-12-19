@@ -1,19 +1,21 @@
-import { data, Link, useFetcher, useLocation, useSearchParams } from "react-router";
+import { data, Link, redirect, useLocation, useSearchParams } from "react-router";
 
+import { AnswerReveal } from "../components/answer-reveal";
+import { useAttemptRecorder } from "../components/attempt-recorder";
+import { ItemNav } from "../components/item-nav";
 import { Markdown } from "../components/markdown";
-import { Quiz, TRUE_FALSE_OPTIONS } from "../components/quiz";
+import { Quiz } from "../components/quiz";
 import { TypeBadge } from "../components/type-badge";
-import { recordAttempt } from "../lib/attempts.server";
 import { getUserId } from "../lib/auth.server";
-import { readBackTo, type BackState } from "../lib/back-link";
+import { readBackTo } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
-import { answerKeys, isCorrect } from "../lib/grading";
+import { itemUrl } from "../lib/items";
 import { parseId } from "../lib/params";
-import { parseChoices } from "../lib/parse-choices";
-import { getAdjacentQuestions, getQuestion } from "../lib/queries.server";
-import type { Question as QuestionData } from "../lib/types";
-import { backLinkClass, buttonClass, linkClass, sheetClass, tertiaryClass } from "../lib/ui";
+import { getAdjacentItems, getQuestion } from "../lib/queries.server";
+import { getQuiz } from "../lib/quiz";
+import { submitAttempt } from "../lib/submit-attempt.server";
+import { backLinkClass, sheetClass, tertiaryClass } from "../lib/ui";
 import type { Route } from "./+types/question";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -22,14 +24,23 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export async function loader(args: Route.LoaderArgs) {
-	const { context, params } = args;
+	const { context, params, request } = args;
 	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const id = parseId(params.id);
 	const question = id ? await getQuestion(db, course.id, id) : null;
 	if (!question) throw data("找不到題目", { status: 404 });
 
-	const [adjacent, userId] = await Promise.all([getAdjacentQuestions(db, question), getUserId(args)]);
+	// 題組的子題不單獨作答,轉到題組頁(保留 from=random 等參數)
+	if (question.groupId) {
+		const url = new URL(request.url);
+		throw redirect(`${itemUrl(course.slug, { kind: "group", id: question.groupId })}${url.search}`);
+	}
+
+	const [adjacent, userId] = await Promise.all([
+		getAdjacentItems(db, question.chapterId, { number: question.number, firstId: question.id }),
+		getUserId(args),
+	]);
 	return { course, question, ...adjacent, signedIn: userId !== null };
 }
 
@@ -45,34 +56,7 @@ export async function action(args: Route.ActionArgs) {
 	const question = id ? await getQuestion(db, course.id, id) : null;
 	if (!question) throw data("找不到題目", { status: 404 });
 
-	const quiz = getQuiz(question);
-	if (!quiz) return data({ ok: false as const, error: "這題不能線上作答" }, { status: 400 });
-
-	const formData = await request.formData();
-	const selected = [...new Set(formData.getAll("selected").map(String))].sort();
-	const validKeys = new Set(quiz.options.map((o) => o.key));
-	const multiple = answerKeys(quiz.correct).size > 1;
-	if (
-		selected.length === 0 ||
-		(!multiple && selected.length > 1) ||
-		!selected.every((key) => validKeys.has(key))
-	) {
-		return data({ ok: false as const, error: "選項不正確" }, { status: 400 });
-	}
-
-	try {
-		await recordAttempt(db, {
-			userId,
-			questionId: question.id,
-			selected: selected.join(""),
-			isCorrect: isCorrect(selected, quiz.correct),
-		});
-	} catch (error) {
-		// 寫入失敗只影響紀錄,不要讓整頁變成錯誤畫面
-		console.error("recordAttempt failed", error);
-		return data({ ok: false as const, error: "伺服器暫時無法儲存" }, { status: 500 });
-	}
-	return { ok: true as const };
+	return submitAttempt(db, userId, question, await request.formData());
 }
 
 export default function Question({ loaderData }: Route.ComponentProps) {
@@ -85,34 +69,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 	// 從列表點進來時回到原本的列表;直接開啟或隨機抽題時回到本章列表
 	const location = useLocation();
 	const backTo = readBackTo(location.state) ?? chapterUrl;
-	// 上一題、下一題沿用同一個返回目標
-	const backState: BackState = { backTo };
-
-	// 從「隨機一題」進來時,主要按鈕改成再抽一題(沿用原本的章節範圍)
-	const fromRandom = searchParams.get("from") === "random";
-	const randomChapter = parseId(searchParams.get("chapter"));
-	const randomUrl = `${base}/random?exclude=${question.id}${randomChapter ? `&chapter=${randomChapter}` : ""}`;
-
-	// 登入時在背景把作答送給 action 記錄;對錯仍由 Quiz 立即顯示,不等伺服器
-	const fetcher = useFetcher<typeof action>();
-	function recordAnswer(selected: string[]) {
-		if (!signedIn) return;
-		const formData = new FormData();
-		for (const key of selected) formData.append("selected", key);
-		fetcher.submit(formData, { method: "post" });
-	}
-	const signInUrl = `/sign-in?redirect_url=${encodeURIComponent(location.pathname + location.search)}`;
-	const recordStatus = !signedIn ? (
-		<Link to={signInUrl} className={linkClass}>
-			登入後可保存作答紀錄
-		</Link>
-	) : fetcher.state !== "idle" ? (
-		<span className="text-muted">記錄中…</span>
-	) : fetcher.data?.ok ? (
-		<span className="text-muted">已記錄到作答紀錄</span>
-	) : fetcher.data ? (
-		<span className="font-medium text-fg">記錄失敗：{fetcher.data.error}</span>
-	) : null;
+	const recorder = useAttemptRecorder(signedIn);
 
 	return (
 		<article>
@@ -146,77 +103,22 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 						correct={quiz.correct}
 						explanation={question.answer}
 						formatAnswer={quiz.formatAnswer}
-						onSubmit={recordAnswer}
-						status={recordStatus}
+						onSubmit={recorder.record}
+						status={recorder.status}
 					/>
 				) : (
 					<AnswerReveal key={question.id} answer={question.answer} />
 				)}
 			</div>
 
-			<nav
-				aria-label="上一題與下一題"
-				className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm"
-			>
-				{prev ? (
-					<Link to={`${base}/questions/${prev.id}`} state={backState} className={tertiaryClass}>
-						← 上一題：第 {prev.number} 題
-					</Link>
-				) : (
-					<span />
-				)}
-				{fromRandom ? (
-					<Link to={randomUrl} className={buttonClass("primary")}>
-						再抽一題
-					</Link>
-				) : next ? (
-					<Link to={`${base}/questions/${next.id}`} state={backState} className={buttonClass("primary")}>
-						下一題：第 {next.number} 題
-					</Link>
-				) : (
-					<Link to={backTo} className={buttonClass("secondary")}>
-						本章已作答完，返回題目列表
-					</Link>
-				)}
-			</nav>
+			<ItemNav
+				courseSlug={course.slug}
+				current={{ kind: "question", id: question.id }}
+				prev={prev}
+				next={next}
+				backTo={backTo}
+				searchParams={searchParams}
+			/>
 		</article>
-	);
-}
-
-/** 決定這題能否線上作答;問答題或缺少標準答案時回傳 null */
-function getQuiz(question: QuestionData) {
-	if (!question.correct) return null;
-
-	if (question.type === "truefalse") {
-		return {
-			stem: question.content,
-			options: TRUE_FALSE_OPTIONS,
-			correct: question.correct,
-			formatAnswer: (keys: string[]) => (keys[0] === "T" ? "○ 對" : "✕ 錯"),
-		};
-	}
-
-	if (question.type === "choice") {
-		const { stem, options } = parseChoices(question.content);
-		if (options.length < 2) return null;
-		return { stem, options, correct: question.correct, formatAnswer: undefined };
-	}
-
-	return null;
-}
-
-/** 問答題:展開後顯示在卷面下方的參考答案,用正解的綠色標示 */
-function AnswerReveal({ answer }: { answer: string | null }) {
-	return (
-		<details className="group">
-			<summary className={`cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden ${buttonClass("secondary")}`}>
-				<span className="group-open:hidden">查看參考答案</span>
-				<span className="hidden group-open:inline">收起參考答案</span>
-			</summary>
-			<div className="mt-5 border-t-2 border-ok pt-5 text-fg-soft">
-				<h2 className="mb-2 font-serif text-lg font-bold text-fg">參考答案</h2>
-				{answer ? <Markdown>{answer}</Markdown> : <p className="text-muted">答案尚未提供。</p>}
-			</div>
-		</details>
 	);
 }

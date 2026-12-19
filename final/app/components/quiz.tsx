@@ -18,11 +18,6 @@ type QuizProps = {
 	status?: React.ReactNode;
 };
 
-export const TRUE_FALSE_OPTIONS: ChoiceOption[] = [
-	{ key: "T", label: "○", text: "對" },
-	{ key: "F", label: "✕", text: "錯" },
-];
-
 /**
  * 答案卡式作答:選項是可以塗滿的格子(單選為圓、複選為方)。
  * 送出後每個選項分成四種狀態,除了紅綠之外還靠線型區分(規範 8.2):

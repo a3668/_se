@@ -11,9 +11,17 @@ import { getUserId } from "../lib/auth.server";
 import { requireCourse } from "../lib/course.server";
 import { parseId } from "../lib/params";
 import { pageCount, parsePage } from "../lib/pagination";
+import { stripFigures } from "../lib/figure";
+import { itemUrl } from "../lib/items";
 import { parseChoices } from "../lib/parse-choices";
-import { listChapters, searchQuestions } from "../lib/queries.server";
-import { isQuestionType, type Question, QUESTION_TYPE_LABELS, QUESTION_TYPES } from "../lib/types";
+import { listChapters, searchItems } from "../lib/queries.server";
+import {
+	isQuestionType,
+	type ListItem,
+	type Question,
+	QUESTION_TYPE_LABELS,
+	QUESTION_TYPES,
+} from "../lib/types";
 import { backLinkClass, buttonClass, fieldClass, rowHoverClass } from "../lib/ui";
 import type { Route } from "./+types/questions";
 
@@ -37,22 +45,26 @@ export async function loader(args: Route.LoaderArgs) {
 
 	const [chapters, result, userId] = await Promise.all([
 		listChapters(db, course.id),
-		searchQuestions(db, course.id, filters),
+		searchItems(db, course.id, filters),
 		getUserId(args),
 	]);
 
-	// 登入時查這一頁每題最近一次作答的結果;未登入時為 null,列表就不顯示作答狀態
-	const latest = userId ? await latestResults(db, userId, result.questions.map((q) => q.id)) : null;
-	const questions = result.questions.map((q) => ({
-		...q,
-		status: latest && isRecordable(q) ? toStatus(latest.get(q.id)) : null,
+	// 登入時查這一頁每題最近一次作答的結果;未登入時為 null,列表就不顯示作答狀態。
+	// 題組依子題的結果彙總
+	const ids = result.items.flatMap((item) =>
+		item.kind === "question" ? [item.question.id] : item.questions.map((q) => q.id),
+	);
+	const latest = userId ? await latestResults(db, userId, ids) : null;
+	const items = result.items.map((item) => ({
+		...item,
+		status: latest ? itemStatus(itemQuestions(item), latest) : null,
 	}));
 
-	return { course, chapters, filters, ...result, questions };
+	return { course, chapters, filters, total: result.total, terms: result.terms, items };
 }
 
 export default function Questions({ loaderData }: Route.ComponentProps) {
-	const { course, chapters, filters, questions, total, terms } = loaderData;
+	const { course, chapters, filters, items, total, terms } = loaderData;
 	const chapter = chapters.find((c) => c.id === filters.chapterId);
 	const base = `/${course.slug}`;
 	const location = useLocation();
@@ -110,49 +122,56 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 					{total > 0 && <span className="text-xs text-muted">點選題目開始作答</span>}
 				</div>
 
-				{questions.length > 0 ? (
+				{items.length > 0 ? (
 					<ol className="divide-y divide-line">
-						{questions.map((question) => (
-							<li
-								key={question.id}
-								className={`group relative grid gap-x-6 gap-y-2 px-4 py-5 sm:grid-cols-[5.5rem_1fr_auto] sm:px-5 ${rowHoverClass}`}
-							>
-								<Link
-									to={`${base}/questions/${question.id}`}
-									state={backState}
-									className="font-serif text-lg font-bold text-fg after:absolute after:inset-0 group-hover:text-accent"
+						{items.map((item) => {
+							const ref = item.kind === "question"
+								? { kind: item.kind, id: item.question.id }
+								: { kind: item.kind, id: item.group.id };
+							const head = item.kind === "question" ? item.question : item.group;
+							const questions = itemQuestions(item);
+							const types = [...new Set(questions.map((q) => q.type))];
+							return (
+								<li
+									key={`${ref.kind}-${ref.id}`}
+									className={`group relative grid gap-x-6 gap-y-2 px-4 py-5 sm:grid-cols-[5.5rem_1fr_auto] sm:px-5 ${rowHoverClass}`}
 								>
-									第 {question.number} 題
-								</Link>
-								<div className="min-w-0">
-									<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-										<TypeBadge type={question.type} />
-										{!question.correct && question.answer && <span>有參考答案</span>}
-										{!filters.chapterId && <span>{question.chapterTitle}</span>}
-									</div>
-									<div className="mt-3 text-fg-soft">
-										{terms.length > 0 ? (
-											<Highlight text={`${question.content}\n${question.answer ?? ""}`} terms={terms} />
-										) : (
-											<Markdown>
-												{question.type === "choice"
-													? parseChoices(question.content).stem || question.content
-													: question.content}
-											</Markdown>
-										)}
-									</div>
-								</div>
-								<div className="flex items-center gap-3 sm:flex-col sm:items-end sm:justify-between">
-									{question.status && <AttemptStatus status={question.status} />}
-									<span
-										aria-hidden="true"
-										className="ml-auto text-lg leading-none text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-fg motion-reduce:transition-none sm:ml-0"
+									<Link
+										to={itemUrl(course.slug, ref)}
+										state={backState}
+										className="font-serif text-lg font-bold text-fg after:absolute after:inset-0 group-hover:text-accent"
 									>
-										→
-									</span>
-								</div>
-							</li>
-						))}
+										第 {head.number} 題
+									</Link>
+									<div className="min-w-0">
+										<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+											{item.kind === "group" && <span className="font-medium text-secondary">題組 · {questions.length} 小題</span>}
+											{types.map((type) => (
+												<TypeBadge key={type} type={type} />
+											))}
+											{item.kind === "question" && !item.question.correct && item.question.answer && <span>有參考答案</span>}
+											{!filters.chapterId && <span>{head.chapterTitle}</span>}
+										</div>
+										<div className="mt-3 text-fg-soft">
+											{terms.length > 0 ? (
+												<Highlight text={stripFigures(searchText(item))} terms={terms} />
+											) : (
+												<Markdown>{stripFigures(previewText(item))}</Markdown>
+											)}
+										</div>
+									</div>
+									<div className="flex items-center gap-3 sm:flex-col sm:items-end sm:justify-between">
+										{item.status && <AttemptStatus status={item.status} />}
+										<span
+											aria-hidden="true"
+											className="ml-auto text-lg leading-none text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-fg motion-reduce:transition-none sm:ml-0"
+										>
+											→
+										</span>
+									</div>
+								</li>
+							);
+						})}
 					</ol>
 				) : (
 					<p className="px-4 py-10 text-center text-muted sm:px-5">
@@ -166,26 +185,62 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 	);
 }
 
-type AttemptStatusValue = "correct" | "wrong" | "unattempted";
+type AttemptStatusValue =
+	| { kind: "correct" | "wrong" | "unattempted" }
+	/** 題組只答了部分小題 */
+	| { kind: "partial"; done: number; total: number };
+
+function itemQuestions(item: ListItem): Question[] {
+	return item.kind === "question" ? [item.question] : item.questions;
+}
+
+/** 列表預覽:選擇題只顯示題幹;題組顯示共用題幹 */
+function previewText(item: ListItem) {
+	if (item.kind === "group") return item.group.content;
+	const { question } = item;
+	return question.type === "choice" ? parseChoices(question.content).stem || question.content : question.content;
+}
+
+/** 搜尋摘要的來源:題幹、子題與詳解 */
+function searchText(item: ListItem) {
+	const parts = item.kind === "group" ? [item.group.content] : [];
+	for (const q of itemQuestions(item)) parts.push(q.content, q.answer ?? "");
+	return parts.join("\n");
+}
 
 /** 只有選擇題、是非題會記錄作答;問答題或沒有標準答案的題目不顯示狀態 */
 function isRecordable(question: Question) {
 	return question.type !== "essay" && question.correct !== null;
 }
 
-function toStatus(latestCorrect: boolean | undefined): AttemptStatusValue {
-	if (latestCorrect === undefined) return "unattempted";
-	return latestCorrect ? "correct" : "wrong";
+/**
+ * 依最近一次作答決定狀態。題組:全部答過時,全對才算答對、有錯就算曾答錯;
+ * 只答了部分小題時顯示進度。沒有可記錄的小題時回傳 null。
+ */
+function itemStatus(questions: Question[], latest: Map<number, boolean>): AttemptStatusValue | null {
+	const recordable = questions.filter(isRecordable);
+	if (recordable.length === 0) return null;
+	const results = recordable.map((q) => latest.get(q.id));
+	const done = results.filter((r) => r !== undefined).length;
+	if (done === 0) return { kind: "unattempted" };
+	if (done < recordable.length) return { kind: "partial", done, total: recordable.length };
+	return { kind: results.every(Boolean) ? "correct" : "wrong" };
 }
 
 /** 依最近一次作答顯示狀態;對錯同時用符號和批改色區分 */
 function AttemptStatus({ status }: { status: AttemptStatusValue }) {
-	if (status === "unattempted") {
-		return <span className="shrink-0 text-xs text-muted">未作答</span>;
+	switch (status.kind) {
+		case "unattempted":
+			return <span className="shrink-0 text-xs text-muted">未作答</span>;
+		case "partial":
+			return (
+				<span className="shrink-0 text-xs text-muted tabular-nums">
+					已答 {status.done}/{status.total} 小題
+				</span>
+			);
+		case "correct":
+			return <span className="shrink-0 text-xs font-medium text-ok">✓ 已答對</span>;
+		case "wrong":
+			return <span className="shrink-0 text-xs font-medium text-pen">✕ 曾答錯</span>;
 	}
-	return status === "correct" ? (
-		<span className="shrink-0 text-xs font-medium text-ok">✓ 已答對</span>
-	) : (
-		<span className="shrink-0 text-xs font-medium text-pen">✕ 曾答錯</span>
-	);
 }
