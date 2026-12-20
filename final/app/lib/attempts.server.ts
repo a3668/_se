@@ -24,6 +24,8 @@ export type AttemptRow = {
 	position: number | null;
 	type: "choice" | "truefalse";
 	chapterTitle: string;
+	/** 題目內容,用來取得原題的選項標記 */
+	content: string;
 	selected: string;
 	correct: string;
 	isCorrect: boolean;
@@ -50,7 +52,7 @@ export async function listAttempts(
 		db
 			.prepare(
 				`SELECT a.id, a.question_id AS questionId, q.number, q.position, q.type, ch.title AS chapterTitle,
-				        a.selected, q.correct, a.is_correct AS isCorrect, a.created_at AS createdAt
+				        q.content, a.selected, q.correct, a.is_correct AS isCorrect, a.created_at AS createdAt
 				 ${where}
 				 ORDER BY a.created_at DESC, a.id DESC
 				 LIMIT ? OFFSET ?`,

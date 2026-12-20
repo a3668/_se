@@ -36,7 +36,16 @@ export async function loader(args: Route.LoaderArgs) {
 		}),
 		countWrongItems(db, userId, course.id),
 	]);
-	return { course, page, attempts, stats, wrongCount };
+	// 在伺服器端把選項代號換成原題標記,題目內容不送到瀏覽器
+	const rows = attempts.map(({ content, selected, correct, ...attempt }) => {
+		const question = { type: attempt.type, content, correct };
+		return {
+			...attempt,
+			selectedText: formatAnswer(question, selected),
+			correctText: formatAnswer(question, correct),
+		};
+	});
+	return { course, page, attempts: rows, stats, wrongCount };
 }
 
 // 固定用台灣時區,伺服器端算繪和瀏覽器顯示的時間才會一致
@@ -103,10 +112,10 @@ export default function History({ loaderData }: Route.ComponentProps) {
 								<span className="text-xs text-muted">{attempt.chapterTitle}</span>
 							</div>
 							<div className="text-sm text-fg-soft">
-								你的答案 <span className="font-medium text-fg">{formatAnswer(attempt.type, attempt.selected)}</span>
+								你的答案 <span className="font-medium text-fg">{attempt.selectedText}</span>
 								{!attempt.isCorrect && (
 									<>
-										，正解 <span className="font-medium text-ok">{formatAnswer(attempt.type, attempt.correct)}</span>
+										，正解 <span className="font-medium text-ok">{attempt.correctText}</span>
 									</>
 								)}
 							</div>

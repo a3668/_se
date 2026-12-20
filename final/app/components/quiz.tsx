@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { formatKeys } from "../lib/answer-format";
 import { answerKeys, isCorrect } from "../lib/grading";
 import type { ChoiceOption } from "../lib/parse-choices";
 import { buttonClass } from "../lib/ui";
@@ -52,12 +53,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 		setSubmitted(false);
 	}
 
-	const answerText = formatAnswer
-		? formatAnswer([...correctKeys])
-		: options
-				.filter((o) => correctKeys.has(o.key))
-				.map((o) => o.label)
-				.join(" ");
+	const answerText = formatAnswer ? formatAnswer([...correctKeys]) : formatKeys(options, correctKeys);
 
 	return (
 		<div>
