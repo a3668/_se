@@ -1,4 +1,4 @@
-import { Form, Link, useLocation } from "react-router";
+import { Form, Link, redirect, useLocation } from "react-router";
 
 import { Highlight } from "../components/highlight";
 import { Markdown } from "../components/markdown";
@@ -40,13 +40,20 @@ export async function loader(args: Route.LoaderArgs) {
 		chapterId: parseId(url.searchParams.get("chapter")),
 		type: isQuestionType(rawType) ? rawType : undefined,
 		q: url.searchParams.get("q")?.trim() || undefined,
+		// ?status=wrong 只列曾經答錯過的題目(錯題本),答對後也保留
+		wrongOnly: url.searchParams.get("status") === "wrong",
 		page: parsePage(url.searchParams.get("page")),
 	};
 
-	const [chapters, result, userId] = await Promise.all([
+	const userId = await getUserId(args);
+	// 錯題本要知道是誰,未登入時先登入再回來
+	if (filters.wrongOnly && !userId) {
+		throw redirect(`/sign-in?redirect_url=${encodeURIComponent(url.pathname + url.search)}`);
+	}
+
+	const [chapters, result] = await Promise.all([
 		listChapters(db, course.id),
-		searchItems(db, course.id, filters),
-		getUserId(args),
+		searchItems(db, course.id, filters, { wrongBy: filters.wrongOnly && userId ? userId : undefined }),
 	]);
 
 	// 登入時查這一頁每題最近一次作答的結果;未登入時為 null,列表就不顯示作答狀態。
@@ -60,11 +67,11 @@ export async function loader(args: Route.LoaderArgs) {
 		status: latest ? itemStatus(itemQuestions(item), latest) : null,
 	}));
 
-	return { course, chapters, filters, total: result.total, terms: result.terms, items };
+	return { course, chapters, filters, total: result.total, terms: result.terms, items, signedIn: Boolean(userId) };
 }
 
 export default function Questions({ loaderData }: Route.ComponentProps) {
-	const { course, chapters, filters, items, total, terms } = loaderData;
+	const { course, chapters, filters, items, total, terms, signedIn } = loaderData;
 	const chapter = chapters.find((c) => c.id === filters.chapterId);
 	const base = `/${course.slug}`;
 	const location = useLocation();
@@ -76,11 +83,16 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 			<Link to={base} className={backLinkClass}>
 				← {course.name}
 			</Link>
-			<h1 className="mt-3 font-serif text-3xl font-bold text-fg">{chapter?.title ?? "全部題目"}</h1>
+			<h1 className="mt-3 font-serif text-3xl font-bold text-fg">
+				{filters.wrongOnly ? "錯題本" : (chapter?.title ?? "全部題目")}
+			</h1>
+			{filters.wrongOnly && (
+				<p className="mt-2 text-secondary">曾經答錯過的題目，答對後也會保留在這裡。{chapter && `範圍：${chapter.title}`}</p>
+			)}
 
 			{/* key 讓篩選條件改變(例如從頂部搜尋)時重設表單預設值 */}
 			<Form
-				key={`${filters.chapterId}|${filters.type}|${filters.q}`}
+				key={`${filters.chapterId}|${filters.type}|${filters.wrongOnly}|${filters.q}`}
 				className="mt-6 flex flex-wrap items-center gap-2"
 			>
 				<select
@@ -100,6 +112,18 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 						<option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>
 					))}
 				</select>
+				{/* 作答狀態要登入才有 */}
+				{signedIn && (
+					<select
+						name="status"
+						defaultValue={filters.wrongOnly ? "wrong" : ""}
+						aria-label="作答狀態"
+						className={fieldClass}
+					>
+						<option value="">全部狀態</option>
+						<option value="wrong">曾答錯</option>
+					</select>
+				)}
 				<input
 					type="search"
 					name="q"
@@ -175,7 +199,9 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 					</ol>
 				) : (
 					<p className="px-4 py-10 text-center text-muted sm:px-5">
-						找不到符合條件的題目，換個章節、題型或關鍵字再試一次。
+						{filters.wrongOnly && !filters.chapterId && !filters.type && !filters.q
+							? "還沒有答錯過的題目。"
+							: "找不到符合條件的題目，換個章節、題型或關鍵字再試一次。"}
 					</p>
 				)}
 			</section>
@@ -214,7 +240,7 @@ function isRecordable(question: Question) {
 }
 
 /**
- * 依最近一次作答決定狀態。題組:全部答過時,全對才算答對、有錯就算曾答錯;
+ * 依最近一次作答決定狀態。題組:全部答過時,全對才算答對、有錯就算答錯;
  * 只答了部分小題時顯示進度。沒有可記錄的小題時回傳 null。
  */
 function itemStatus(questions: Question[], latest: Map<number, boolean>): AttemptStatusValue | null {
@@ -241,6 +267,6 @@ function AttemptStatus({ status }: { status: AttemptStatusValue }) {
 		case "correct":
 			return <span className="shrink-0 text-xs font-medium text-ok">✓ 已答對</span>;
 		case "wrong":
-			return <span className="shrink-0 text-xs font-medium text-pen">✕ 曾答錯</span>;
+			return <span className="shrink-0 text-xs font-medium text-pen">✕ 答錯</span>;
 	}
 }

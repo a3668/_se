@@ -84,8 +84,14 @@ export async function listChapters(db: D1Database, courseId: number) {
 /**
  * 依章節、題型、關鍵字篩選並分頁。題組算一個項目:任一子題符合條件、或題幹命中關鍵字,
  * 就列出整個題組(含全部子題)。回傳該頁項目與符合條件的項目總數。
+ * wrongBy 給 userId 時只列這位使用者錯過的題目(錯題本),題組有任一小題錯過就算。
  */
-export async function searchItems(db: D1Database, courseId: number, filters: QuestionFilters) {
+export async function searchItems(
+	db: D1Database,
+	courseId: number,
+	filters: QuestionFilters,
+	{ wrongBy }: { wrongBy?: string } = {},
+) {
 	const where = ["ch.course_id = ?"];
 	const params: (string | number)[] = [courseId];
 
@@ -96,6 +102,10 @@ export async function searchItems(db: D1Database, courseId: number, filters: Que
 	if (filters.type) {
 		where.push("q.type = ?");
 		params.push(filters.type);
+	}
+	if (wrongBy) {
+		where.push(`q.id IN (${WRONG_QUESTION_IDS})`);
+		params.push(wrongBy);
 	}
 
 	const search = parseSearch(filters.q ?? "");
@@ -308,15 +318,16 @@ export async function randomItem(
 	return row ? toItemRef(row) : null;
 }
 
-/** 這位使用者在這門課錯過幾個項目(題組算一個),也就是從錯題抽題的範圍大小 */
-export async function countWrongItems(db: D1Database, userId: string, courseId: number) {
+/** 這位使用者在這門課(可限定章節)錯過幾個項目(題組算一個),也就是從錯題抽題的範圍大小 */
+export async function countWrongItems(db: D1Database, userId: string, courseId: number, chapterId?: number) {
 	const row = await db
 		.prepare(
 			`SELECT COUNT(DISTINCT ${ITEM_KIND} || ${ITEM_ID}) AS total
 			 FROM questions q JOIN chapters ch ON ch.id = q.chapter_id
-			 WHERE ch.course_id = ? AND q.id IN (${WRONG_QUESTION_IDS})`,
+			 WHERE ch.course_id = ? AND q.id IN (${WRONG_QUESTION_IDS})
+			   AND (? IS NULL OR q.chapter_id = ?)`,
 		)
-		.bind(courseId, userId)
+		.bind(courseId, userId, chapterId ?? null, chapterId ?? null)
 		.first<{ total: number }>();
 	return row?.total ?? 0;
 }
