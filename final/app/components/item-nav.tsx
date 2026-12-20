@@ -29,7 +29,11 @@ export function ItemNav({
 	const backState: BackState = { backTo };
 	const fromRandom = searchParams.get("from") === "random";
 	const randomChapter = parseId(searchParams.get("chapter"));
-	const randomUrl = `/${courseSlug}/random?exclude=${formatItemRef(current)}${randomChapter ? `&chapter=${randomChapter}` : ""}`;
+	const randomParams = new URLSearchParams({ exclude: formatItemRef(current) });
+	if (randomChapter) randomParams.set("chapter", String(randomChapter));
+	// 從錯題抽進來的,再抽一題也只抽錯題
+	if (searchParams.get("source") === "wrong") randomParams.set("source", "wrong");
+	const randomUrl = `/${courseSlug}/random?${randomParams}`;
 
 	return (
 		<nav

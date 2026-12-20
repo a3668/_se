@@ -265,17 +265,27 @@ export async function getAdjacentItems(
 	return { prev: toLink(prev.results[0]), next: toLink(next.results[0]) };
 }
 
-/** 隨機挑一個項目(題組算一個);可限定章節,並可排除目前這個項目 */
+/** 這位使用者曾經答錯過的題目 id;答對後也不移出 */
+const WRONG_QUESTION_IDS = `SELECT question_id FROM attempts WHERE user_id = ? AND is_correct = 0`;
+
+/**
+ * 隨機挑一個項目(題組算一個);可限定章節,並可排除目前這個項目。
+ * wrongBy 給 userId 時只從這位使用者錯過的題目抽,題組有任一小題錯過就算。
+ */
 export async function randomItem(
 	db: D1Database,
 	courseId: number,
-	options: { chapterId?: number; exclude?: ItemRef } = {},
+	options: { chapterId?: number; exclude?: ItemRef; wrongBy?: string } = {},
 ): Promise<ItemRef | null> {
 	const where = ["ch.course_id = ?"];
 	const params: (string | number)[] = [courseId];
 	if (options.chapterId) {
 		where.push("q.chapter_id = ?");
 		params.push(options.chapterId);
+	}
+	if (options.wrongBy) {
+		where.push(`q.id IN (${WRONG_QUESTION_IDS})`);
+		params.push(options.wrongBy);
 	}
 
 	let having = "";
@@ -296,4 +306,17 @@ export async function randomItem(
 		.bind(...params)
 		.first<ItemRow>();
 	return row ? toItemRef(row) : null;
+}
+
+/** 這位使用者在這門課錯過幾個項目(題組算一個),也就是從錯題抽題的範圍大小 */
+export async function countWrongItems(db: D1Database, userId: string, courseId: number) {
+	const row = await db
+		.prepare(
+			`SELECT COUNT(DISTINCT ${ITEM_KIND} || ${ITEM_ID}) AS total
+			 FROM questions q JOIN chapters ch ON ch.id = q.chapter_id
+			 WHERE ch.course_id = ? AND q.id IN (${WRONG_QUESTION_IDS})`,
+		)
+		.bind(courseId, userId)
+		.first<{ total: number }>();
+	return row?.total ?? 0;
 }

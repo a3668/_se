@@ -9,8 +9,9 @@ import type { BackState } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { PAGE_SIZE, pageCount, parsePage } from "../lib/pagination";
+import { countWrongItems } from "../lib/queries.server";
 import { correctRate } from "../lib/stats";
-import { backLinkClass, linkClass } from "../lib/ui";
+import { backLinkClass, buttonClass, linkClass } from "../lib/ui";
 import type { Route } from "./+types/history";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -28,11 +29,14 @@ export async function loader(args: Route.LoaderArgs) {
 	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const page = parsePage(url.searchParams.get("page"));
-	const { attempts, stats } = await listAttempts(db, userId, course.id, {
-		limit: PAGE_SIZE,
-		offset: (page - 1) * PAGE_SIZE,
-	});
-	return { course, page, attempts, stats };
+	const [{ attempts, stats }, wrongCount] = await Promise.all([
+		listAttempts(db, userId, course.id, {
+			limit: PAGE_SIZE,
+			offset: (page - 1) * PAGE_SIZE,
+		}),
+		countWrongItems(db, userId, course.id),
+	]);
+	return { course, page, attempts, stats, wrongCount };
 }
 
 // 固定用台灣時區,伺服器端算繪和瀏覽器顯示的時間才會一致
@@ -47,7 +51,7 @@ const timeFormat = new Intl.DateTimeFormat("zh-TW", {
 });
 
 export default function History({ loaderData }: Route.ComponentProps) {
-	const { course, page, attempts, stats } = loaderData;
+	const { course, page, attempts, stats, wrongCount } = loaderData;
 	const base = `/${course.slug}`;
 	const location = useLocation();
 	// 題目頁的「返回列表」回到這一頁作答紀錄
@@ -60,10 +64,18 @@ export default function History({ loaderData }: Route.ComponentProps) {
 				← {course.name}
 			</Link>
 			<h1 className="mt-3 font-serif text-3xl font-bold text-fg">作答紀錄</h1>
-			<p className="mt-2 text-secondary" aria-live="polite">
-				共作答 {stats.total} 次，答對 {stats.correct} 次
-				{stats.total > 0 && `，正確率 ${rate}%`}
-			</p>
+			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+				<p className="text-secondary" aria-live="polite">
+					共作答 {stats.total} 次，答對 {stats.correct} 次
+					{stats.total > 0 && `，正確率 ${rate}%`}
+				</p>
+				{/* 曾經答錯過的題目都在範圍內,題組算一題 */}
+				{wrongCount > 0 && (
+					<Link to={`${base}/random?source=wrong`} className={buttonClass("secondary")}>
+						從錯題抽一題（{wrongCount} 題）
+					</Link>
+				)}
+			</div>
 
 			{attempts.length > 0 ? (
 				<ol className="mt-8 border-t border-line">

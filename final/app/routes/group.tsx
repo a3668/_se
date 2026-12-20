@@ -67,7 +67,9 @@ export default function Group({ loaderData }: Route.ComponentProps) {
 	const base = `/${course.slug}`;
 	const chapterUrl = `${base}/questions?chapter=${group.chapterId}`;
 	const location = useLocation();
-	const backTo = readBackTo(location.state) ?? chapterUrl;
+	// 從錯題抽題時回作答紀錄,其餘同題目頁
+	const backTo = readBackTo(location.state)
+		?? (searchParams.get("source") === "wrong" ? `${base}/history` : chapterUrl);
 
 	return (
 		<article>

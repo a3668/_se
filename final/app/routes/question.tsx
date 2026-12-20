@@ -66,9 +66,10 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 	const chapterUrl = `${base}/questions?chapter=${question.chapterId}`;
 	const quiz = getQuiz(question);
 
-	// 從列表點進來時回到原本的列表;直接開啟或隨機抽題時回到本章列表
+	// 從列表點進來時回到原本的列表;從錯題抽題時回作答紀錄;其餘回到本章列表
 	const location = useLocation();
-	const backTo = readBackTo(location.state) ?? chapterUrl;
+	const backTo = readBackTo(location.state)
+		?? (searchParams.get("source") === "wrong" ? `${base}/history` : chapterUrl);
 	const recorder = useAttemptRecorder(signedIn);
 
 	return (
