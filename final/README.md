@@ -21,6 +21,7 @@
 - **隨機抽題**：可限定章節，不會連續抽到同一題；題組算一題
 - **附圖與數學式**：附圖以文字描述存在 Markdown 裡，即時畫成 SVG（支援深色模式）；數學式用 KaTeX
 - **作答紀錄**：用 Clerk 登入後，記錄選擇題與是非題的作答（對錯由伺服器判斷），可查看各課程的正確率與歷史紀錄。不登入也能刷題。
+- **錯題本與收藏**：作答紀錄可依章節、只看答錯篩選；題目列表可只看曾答錯或已收藏的題目，也能從錯題或收藏隨機抽題。題目頁與列表點星星即可收藏，題組整組算一題
 
 以 [hw7](../hw7) 為基礎重新設計，新增全文搜尋、分頁與隨機抽題、題組、附圖、登入與作答紀錄、單元測試。
 
@@ -40,10 +41,11 @@
 
 ## 資料表
 
-`courses` → `chapters` → `questions`，題組的共用題幹存在 `question_groups`，小題用 `group_id` + `position` 指向題組。作答紀錄存在 `attempts`（`user_id` 是 Clerk 的 userId，所以沒有 users 表）。
+`courses` → `chapters` → `questions`，題組的共用題幹存在 `question_groups`，小題用 `group_id` + `position` 指向題組。作答紀錄存在 `attempts`、收藏存在 `favorites`（`user_id` 是 Clerk 的 userId，所以沒有 users 表）。
 
 - `questions.correct` 有 CHECK 限制：問答題為 `NULL`，是非題為 `T`/`F`，選擇題只能是大寫字母或數字
 - 題組的小題共用題號，所以 `number` 不設唯一限制
+- `favorites` 的 `question_id`、`group_id` 剛好一個有值：單獨的題目存題目 id，題組存題組 id
 - 全文索引 `questions_fts`、`question_groups_fts` 由 trigger 自動同步；3 字以上的關鍵字用 FTS5 trigram，較短的改用 LIKE
 
 ## 題目附圖

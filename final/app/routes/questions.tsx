@@ -1,5 +1,6 @@
 import { Form, Link, redirect, useLocation } from "react-router";
 
+import { FavoriteButton } from "../components/favorite-button";
 import { Highlight } from "../components/highlight";
 import { Markdown } from "../components/markdown";
 import { Pagination } from "../components/pagination";
@@ -7,16 +8,18 @@ import { TypeBadge } from "../components/type-badge";
 import type { BackState } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { latestResults } from "../lib/attempts.server";
+import { favoriteRefs } from "../lib/favorites.server";
 import { getUserId } from "../lib/auth.server";
 import { requireCourse } from "../lib/course.server";
 import { parseId } from "../lib/params";
 import { pageCount, parsePage } from "../lib/pagination";
 import { stripFigures } from "../lib/figure";
-import { itemUrl } from "../lib/items";
+import { formatItemRef, itemUrl } from "../lib/items";
 import { parseChoices } from "../lib/parse-choices";
 import { listChapters, searchItems } from "../lib/queries.server";
 import {
 	isQuestionType,
+	type ItemRef,
 	type ListItem,
 	type Question,
 	QUESTION_TYPE_LABELS,
@@ -40,20 +43,23 @@ export async function loader(args: Route.LoaderArgs) {
 		chapterId: parseId(url.searchParams.get("chapter")),
 		type: isQuestionType(rawType) ? rawType : undefined,
 		q: url.searchParams.get("q")?.trim() || undefined,
-		// ?status=wrong 只列曾經答錯過的題目(錯題本),答對後也保留
-		wrongOnly: url.searchParams.get("status") === "wrong",
+		// ?status=wrong 只列曾經答錯過的題目(錯題本,答對後也保留);?status=favorite 只列收藏
+		status: parseStatus(url.searchParams.get("status")),
 		page: parsePage(url.searchParams.get("page")),
 	};
 
 	const userId = await getUserId(args);
-	// 錯題本要知道是誰,未登入時先登入再回來
-	if (filters.wrongOnly && !userId) {
+	// 錯題本、收藏要知道是誰,未登入時先登入再回來
+	if (filters.status && !userId) {
 		throw redirect(`/sign-in?redirect_url=${encodeURIComponent(url.pathname + url.search)}`);
 	}
 
 	const [chapters, result] = await Promise.all([
 		listChapters(db, course.id),
-		searchItems(db, course.id, filters, { wrongBy: filters.wrongOnly && userId ? userId : undefined }),
+		searchItems(db, course.id, filters, {
+			wrongBy: filters.status === "wrong" && userId ? userId : undefined,
+			favoriteBy: filters.status === "favorite" && userId ? userId : undefined,
+		}),
 	]);
 
 	// 登入時查這一頁每題最近一次作答的結果;未登入時為 null,列表就不顯示作答狀態。
@@ -61,10 +67,14 @@ export async function loader(args: Route.LoaderArgs) {
 	const ids = result.items.flatMap((item) =>
 		item.kind === "question" ? [item.question.id] : item.questions.map((q) => q.id),
 	);
-	const latest = userId ? await latestResults(db, userId, ids) : null;
-	const items = result.items.map((item) => ({
+	const refs = result.items.map(itemRef);
+	const [latest, favorites] = userId
+		? await Promise.all([latestResults(db, userId, ids), favoriteRefs(db, userId, refs)])
+		: [null, null];
+	const items = result.items.map((item, i) => ({
 		...item,
 		status: latest ? itemStatus(itemQuestions(item), latest) : null,
+		favorite: favorites?.has(formatItemRef(refs[i])) ?? false,
 	}));
 
 	return { course, chapters, filters, total: result.total, terms: result.terms, items, signedIn: Boolean(userId) };
@@ -84,15 +94,18 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 				← {course.name}
 			</Link>
 			<h1 className="mt-3 font-serif text-3xl font-bold text-fg">
-				{filters.wrongOnly ? "錯題本" : (chapter?.title ?? "全部題目")}
+				{filters.status ? STATUS_TITLES[filters.status] : (chapter?.title ?? "全部題目")}
 			</h1>
-			{filters.wrongOnly && (
-				<p className="mt-2 text-secondary">曾經答錯過的題目，答對後也會保留在這裡。{chapter && `範圍：${chapter.title}`}</p>
+			{filters.status && (
+				<p className="mt-2 text-secondary">
+					{STATUS_DESCRIPTIONS[filters.status]}
+					{chapter && `範圍：${chapter.title}`}
+				</p>
 			)}
 
 			{/* key 讓篩選條件改變(例如從頂部搜尋)時重設表單預設值 */}
 			<Form
-				key={`${filters.chapterId}|${filters.type}|${filters.wrongOnly}|${filters.q}`}
+				key={`${filters.chapterId}|${filters.type}|${filters.status}|${filters.q}`}
 				className="mt-6 flex flex-wrap items-center gap-2"
 			>
 				<select
@@ -116,12 +129,13 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 				{signedIn && (
 					<select
 						name="status"
-						defaultValue={filters.wrongOnly ? "wrong" : ""}
+						defaultValue={filters.status ?? ""}
 						aria-label="作答狀態"
 						className={fieldClass}
 					>
 						<option value="">全部狀態</option>
 						<option value="wrong">曾答錯</option>
+						<option value="favorite">已收藏</option>
 					</select>
 				)}
 				<input
@@ -149,9 +163,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 				{items.length > 0 ? (
 					<ol className="divide-y divide-line">
 						{items.map((item) => {
-							const ref = item.kind === "question"
-								? { kind: item.kind, id: item.question.id }
-								: { kind: item.kind, id: item.group.id };
+							const ref = itemRef(item);
 							const head = item.kind === "question" ? item.question : item.group;
 							const questions = itemQuestions(item);
 							const types = [...new Set(questions.map((q) => q.type))];
@@ -185,7 +197,13 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 										</div>
 									</div>
 									<div className="flex items-center gap-3 sm:flex-col sm:items-end sm:justify-between">
-										{item.status && <AttemptStatus status={item.status} />}
+										<div className="flex items-center gap-2">
+											{item.status && <AttemptStatus status={item.status} />}
+											{/* 疊在整列連結上方,點星星不會進入題目 */}
+											{signedIn && (
+												<FavoriteButton item={ref} favorite={item.favorite} signedIn className="relative z-10" />
+											)}
+										</div>
 										<span
 											aria-hidden="true"
 											className="ml-auto text-lg leading-none text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-fg motion-reduce:transition-none sm:ml-0"
@@ -199,8 +217,8 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 					</ol>
 				) : (
 					<p className="px-4 py-10 text-center text-muted sm:px-5">
-						{filters.wrongOnly && !filters.chapterId && !filters.type && !filters.q
-							? "還沒有答錯過的題目。"
+						{filters.status && !filters.chapterId && !filters.type && !filters.q
+							? STATUS_EMPTY[filters.status]
 							: "找不到符合條件的題目，換個章節、題型或關鍵字再試一次。"}
 					</p>
 				)}
@@ -209,6 +227,28 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 			<Pagination page={filters.page} pages={pageCount(total)} />
 		</div>
 	);
+}
+
+type ListStatus = "wrong" | "favorite";
+
+function parseStatus(raw: string | null): ListStatus | undefined {
+	return raw === "wrong" || raw === "favorite" ? raw : undefined;
+}
+
+const STATUS_TITLES: Record<ListStatus, string> = { wrong: "錯題本", favorite: "收藏" };
+const STATUS_DESCRIPTIONS: Record<ListStatus, string> = {
+	wrong: "曾經答錯過的題目，答對後也會保留在這裡。",
+	favorite: "點星星收藏的題目，題組整組算一題。",
+};
+const STATUS_EMPTY: Record<ListStatus, string> = {
+	wrong: "還沒有答錯過的題目。",
+	favorite: "還沒有收藏題目，在題目頁或列表點星星就能收藏。",
+};
+
+function itemRef(item: ListItem): ItemRef {
+	return item.kind === "question"
+		? { kind: "question", id: item.question.id }
+		: { kind: "group", id: item.group.id };
 }
 
 type AttemptStatusValue =

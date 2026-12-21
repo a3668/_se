@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import type { BackState } from "../lib/back-link";
+import { parseItemSource } from "../lib/item-source";
 import { formatItemRef, itemUrl } from "../lib/items";
 import { parseId } from "../lib/params";
 import type { ItemLink, ItemRef } from "../lib/types";
@@ -31,8 +32,9 @@ export function ItemNav({
 	const randomChapter = parseId(searchParams.get("chapter"));
 	const randomParams = new URLSearchParams({ exclude: formatItemRef(current) });
 	if (randomChapter) randomParams.set("chapter", String(randomChapter));
-	// 從錯題抽進來的,再抽一題也只抽錯題
-	if (searchParams.get("source") === "wrong") randomParams.set("source", "wrong");
+	// 從錯題或收藏抽進來的,再抽一題也只在同一個範圍抽
+	const source = parseItemSource(searchParams.get("source"));
+	if (source) randomParams.set("source", source);
 	const randomUrl = `/${courseSlug}/random?${randomParams}`;
 
 	return (

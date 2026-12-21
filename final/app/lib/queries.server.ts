@@ -1,3 +1,4 @@
+import { FAVORITE_CONDITION } from "./favorites.server";
 import { PAGE_SIZE } from "./pagination";
 import { parseSearch } from "./search";
 import type {
@@ -84,13 +85,14 @@ export async function listChapters(db: D1Database, courseId: number) {
 /**
  * 依章節、題型、關鍵字篩選並分頁。題組算一個項目:任一子題符合條件、或題幹命中關鍵字,
  * 就列出整個題組(含全部子題)。回傳該頁項目與符合條件的項目總數。
- * wrongBy 給 userId 時只列這位使用者錯過的題目(錯題本),題組有任一小題錯過就算。
+ * wrongBy 給 userId 時只列這位使用者錯過的題目(錯題本),題組有任一小題錯過就算;
+ * favoriteBy 給 userId 時只列這位使用者收藏的項目。
  */
 export async function searchItems(
 	db: D1Database,
 	courseId: number,
 	filters: QuestionFilters,
-	{ wrongBy }: { wrongBy?: string } = {},
+	{ wrongBy, favoriteBy }: { wrongBy?: string; favoriteBy?: string } = {},
 ) {
 	const where = ["ch.course_id = ?"];
 	const params: (string | number)[] = [courseId];
@@ -106,6 +108,10 @@ export async function searchItems(
 	if (wrongBy) {
 		where.push(`q.id IN (${WRONG_QUESTION_IDS})`);
 		params.push(wrongBy);
+	}
+	if (favoriteBy) {
+		where.push(FAVORITE_CONDITION);
+		params.push(favoriteBy, favoriteBy);
 	}
 
 	const search = parseSearch(filters.q ?? "");
@@ -280,12 +286,13 @@ const WRONG_QUESTION_IDS = `SELECT question_id FROM attempts WHERE user_id = ? A
 
 /**
  * 隨機挑一個項目(題組算一個);可限定章節,並可排除目前這個項目。
- * wrongBy 給 userId 時只從這位使用者錯過的題目抽,題組有任一小題錯過就算。
+ * wrongBy 給 userId 時只從這位使用者錯過的題目抽,題組有任一小題錯過就算;
+ * favoriteBy 給 userId 時只從這位使用者收藏的項目抽。
  */
 export async function randomItem(
 	db: D1Database,
 	courseId: number,
-	options: { chapterId?: number; exclude?: ItemRef; wrongBy?: string } = {},
+	options: { chapterId?: number; exclude?: ItemRef; wrongBy?: string; favoriteBy?: string } = {},
 ): Promise<ItemRef | null> {
 	const where = ["ch.course_id = ?"];
 	const params: (string | number)[] = [courseId];
@@ -296,6 +303,10 @@ export async function randomItem(
 	if (options.wrongBy) {
 		where.push(`q.id IN (${WRONG_QUESTION_IDS})`);
 		params.push(options.wrongBy);
+	}
+	if (options.favoriteBy) {
+		where.push(FAVORITE_CONDITION);
+		params.push(options.favoriteBy, options.favoriteBy);
 	}
 
 	let having = "";

@@ -12,6 +12,7 @@ export default [
 		route("sign-in/*", "routes/sign-in.tsx"),
 		route("sign-up/*", "routes/sign-up.tsx"),
 		route("history", "routes/history-overview.tsx"),
+		route("favorites", "routes/favorites.ts"),
 		route(":course", "routes/course.tsx"),
 		route(":course/questions", "routes/questions.tsx"),
 		route(":course/questions/:id", "routes/question.tsx"),

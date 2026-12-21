@@ -1,6 +1,7 @@
 import { data, Link, redirect, useLocation, useSearchParams } from "react-router";
 
 import { AnswerReveal } from "../components/answer-reveal";
+import { FavoriteButton } from "../components/favorite-button";
 import { useAttemptRecorder } from "../components/attempt-recorder";
 import { ItemNav } from "../components/item-nav";
 import { Markdown } from "../components/markdown";
@@ -10,6 +11,8 @@ import { getUserId } from "../lib/auth.server";
 import { readBackTo } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
+import { isFavorite } from "../lib/favorites.server";
+import { sourceBackTo, parseItemSource } from "../lib/item-source";
 import { itemUrl } from "../lib/items";
 import { parseId } from "../lib/params";
 import { getAdjacentItems, getQuestion } from "../lib/queries.server";
@@ -41,7 +44,8 @@ export async function loader(args: Route.LoaderArgs) {
 		getAdjacentItems(db, question.chapterId, { number: question.number, firstId: question.id }),
 		getUserId(args),
 	]);
-	return { course, question, ...adjacent, signedIn: userId !== null };
+	const favorite = userId ? await isFavorite(db, userId, { kind: "question", id: question.id }) : false;
+	return { course, question, ...adjacent, signedIn: userId !== null, favorite };
 }
 
 /** 記錄一次作答。前端只送選了哪些選項,對錯由伺服器重新判斷,避免偽造 */
@@ -60,16 +64,17 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function Question({ loaderData }: Route.ComponentProps) {
-	const { course, question, prev, next, signedIn } = loaderData;
+	const { course, question, prev, next, signedIn, favorite } = loaderData;
 	const [searchParams] = useSearchParams();
 	const base = `/${course.slug}`;
 	const chapterUrl = `${base}/questions?chapter=${question.chapterId}`;
 	const quiz = getQuiz(question);
 
-	// 從列表點進來時回到原本的列表;從錯題抽題時回作答紀錄;其餘回到本章列表
+	// 從列表點進來時回到原本的列表;從錯題或收藏抽題時回到那個範圍的入口;其餘回到本章列表
 	const location = useLocation();
 	const backTo = readBackTo(location.state)
-		?? (searchParams.get("source") === "wrong" ? `${base}/history` : chapterUrl);
+		?? sourceBackTo(course.slug, parseItemSource(searchParams.get("source")))
+		?? chapterUrl;
 	const recorder = useAttemptRecorder(signedIn);
 
 	return (
@@ -88,6 +93,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 			<div className="mt-4 flex items-center gap-3">
 				<h1 className="font-serif text-3xl font-bold text-fg">第 {question.number} 題</h1>
 				<TypeBadge type={question.type} />
+				<FavoriteButton item={{ kind: "question", id: question.id }} favorite={favorite} signedIn={signedIn} />
 			</div>
 
 			{/* 電腦版左右兩欄:左邊卷面(捲動時固定),右邊作答區 */}

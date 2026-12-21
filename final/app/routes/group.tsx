@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { data, Link, useLocation, useSearchParams } from "react-router";
 
 import { AnswerReveal } from "../components/answer-reveal";
+import { FavoriteButton } from "../components/favorite-button";
 import { useAttemptRecorder } from "../components/attempt-recorder";
 import { ItemNav } from "../components/item-nav";
 import { Markdown } from "../components/markdown";
@@ -11,6 +12,8 @@ import { getUserId } from "../lib/auth.server";
 import { readBackTo } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
+import { isFavorite } from "../lib/favorites.server";
+import { sourceBackTo, parseItemSource } from "../lib/item-source";
 import { parseId } from "../lib/params";
 import { getAdjacentItems, getGroup } from "../lib/queries.server";
 import { getQuiz } from "../lib/quiz";
@@ -38,7 +41,8 @@ export async function loader(args: Route.LoaderArgs) {
 		getAdjacentItems(db, group.chapterId, { number: group.number, firstId }),
 		getUserId(args),
 	]);
-	return { course, group, questions, ...adjacent, signedIn: userId !== null };
+	const favorite = userId ? await isFavorite(db, userId, { kind: "group", id: group.id }) : false;
+	return { course, group, questions, ...adjacent, signedIn: userId !== null, favorite };
 }
 
 /** 記錄題組中某一個子題的作答;questionId 必須屬於這個題組 */
@@ -62,14 +66,15 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function Group({ loaderData }: Route.ComponentProps) {
-	const { course, group, questions, prev, next, signedIn } = loaderData;
+	const { course, group, questions, prev, next, signedIn, favorite } = loaderData;
 	const [searchParams] = useSearchParams();
 	const base = `/${course.slug}`;
 	const chapterUrl = `${base}/questions?chapter=${group.chapterId}`;
 	const location = useLocation();
-	// 從錯題抽題時回作答紀錄,其餘同題目頁
+	// 同題目頁:原本的列表 → 抽題範圍的入口 → 本章列表
 	const backTo = readBackTo(location.state)
-		?? (searchParams.get("source") === "wrong" ? `${base}/history` : chapterUrl);
+		?? sourceBackTo(course.slug, parseItemSource(searchParams.get("source")))
+		?? chapterUrl;
 
 	return (
 		<article>
@@ -89,6 +94,8 @@ export default function Group({ loaderData }: Route.ComponentProps) {
 				<span className="inline-flex shrink-0 items-center rounded-sheet border border-line-strong px-1.5 font-sans text-xs text-secondary">
 					題組 · {questions.length} 小題
 				</span>
+				{/* 題組整組算一個收藏 */}
+				<FavoriteButton item={{ kind: "group", id: group.id }} favorite={favorite} signedIn={signedIn} />
 			</div>
 
 			{/* 電腦版左右兩欄:左邊共用題幹(捲動時固定),右邊依序作答的小題 */}
