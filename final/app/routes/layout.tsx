@@ -1,5 +1,5 @@
 import { Show, UserButton } from "@clerk/react-router";
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
 
 import { ThemeToggle } from "../components/theme-toggle";
 import { buttonClass, tertiaryClass } from "../lib/ui";
@@ -14,6 +14,14 @@ export default function Layout() {
 	const { course } = useParams();
 	// 在課程底下時直接進該課程的紀錄,其他頁面進全站總覽
 	const historyTo = course ? `/${course}/history` : "/history";
+	// 收藏:課程底下進該課程的收藏列表,其他頁面進全站收藏總覽
+	const favoritesTo = course ? `/${course}/questions?status=favorite` : "/favorites";
+	// 課程收藏列表和一般題目列表同一個 pathname,NavLink 只比對 pathname,所以自己判斷:要帶 status=favorite 才算選中
+	const location = useLocation();
+	const favoritesActive = course
+		? location.pathname === `/${course}/questions` &&
+			new URLSearchParams(location.search).get("status") === "favorite"
+		: location.pathname === "/favorites";
 
 	return (
 		<div className="flex min-h-screen flex-col">
@@ -30,6 +38,14 @@ export default function Layout() {
 						<NavLink to={historyTo} className={navClass}>
 							作答紀錄
 						</NavLink>
+						{/* 用 Link 自己判斷選中狀態:NavLink 會依 pathname 自動加 aria-current */}
+						<Link
+							to={favoritesTo}
+							className={navClass({ isActive: favoritesActive })}
+							aria-current={favoritesActive ? "page" : undefined}
+						>
+							收藏
+						</Link>
 					</nav>
 					<div className="ml-auto flex items-center gap-3">
 						<ThemeToggle />
@@ -60,6 +76,9 @@ export default function Layout() {
 						</Link>
 						<Link to="/history" className={tertiaryClass}>
 							作答紀錄
+						</Link>
+						<Link to="/favorites" className={tertiaryClass}>
+							收藏
 						</Link>
 					</nav>
 				</div>

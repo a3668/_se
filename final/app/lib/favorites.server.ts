@@ -81,3 +81,20 @@ export async function countFavorites(db: D1Database, userId: string, courseId: n
 		.first<{ total: number }>();
 	return row?.total ?? 0;
 }
+
+/** 這位使用者在各課程收藏了幾個項目(題組算一個),key 是 course id;沒收藏的課程不會出現 */
+export async function favoriteCountsByCourse(db: D1Database, userId: string): Promise<Map<number, number>> {
+	const { results } = await db
+		.prepare(
+			`SELECT ch.course_id AS courseId, COUNT(*) AS total
+			 FROM favorites f
+			 LEFT JOIN questions q ON q.id = f.question_id
+			 LEFT JOIN question_groups g ON g.id = f.group_id
+			 JOIN chapters ch ON ch.id = COALESCE(q.chapter_id, g.chapter_id)
+			 WHERE f.user_id = ?
+			 GROUP BY ch.course_id`,
+		)
+		.bind(userId)
+		.all<{ courseId: number; total: number }>();
+	return new Map(results.map(({ courseId, total }) => [courseId, total]));
+}
