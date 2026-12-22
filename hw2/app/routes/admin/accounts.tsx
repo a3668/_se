@@ -7,7 +7,7 @@ import { accountLabel, accountPath } from "../../lib/admin-accounts";
 import { listAccountPage, requireAccountKind } from "../../lib/admin-accounts.server";
 
 export function meta() {
-  return [{ title: "帳號管理｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "帳號管理｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

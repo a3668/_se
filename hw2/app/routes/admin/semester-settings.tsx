@@ -6,7 +6,7 @@ import { ADMIN_SEMESTER_SETTINGS_PATH } from "../../lib/admin-paths";
 import { getActiveSemester, getOfferingSemesters, saveActiveSemester } from "../../lib/semester-settings.server";
 
 export function meta() {
-  return [{ title: "目前學期設定｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "目前學期設定｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -42,7 +42,7 @@ export default function SemesterSettings({ loaderData, actionData }: Route.Compo
           {!semesters.includes(semester) ? <option value="" disabled>請選擇已有開課資料的學期</option> : null}
           {semesters.map((value) => <option key={value} value={value}>{value}</option>)}
         </SelectControl></label>
-        <p className="admin-help">儲存後立即套用於全系統。加退選與各項作業開關依學期獨立保存，新學期預設關閉；切回舊學期會沿用該學期的設定。既有課程、選課、成績與申請紀錄會保留。</p>
+        <p className="admin-help">儲存後，所有使用者會立即切換到此學期。各學期的開放設定分開計算，首次使用的學期預設全部關閉。</p>
         <ActionButton type="submit" name="intent" value="save">儲存設定</ActionButton>
       </fieldset>
     </FormPanel>

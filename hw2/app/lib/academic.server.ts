@@ -118,7 +118,7 @@ export function getAcademicData(user: CurrentUser, path: string, params: URLSear
     const published = grades.filter((g) => g.published);
     const credits = published.reduce((n, g) => n + g.credits, 0);
     value.summary = [{ label: "已公布門數", value: String(published.length) }, { label: "取得學分", value: String(published.filter((g) => g.score >= 60).reduce((n, g) => n + g.credits, 0)) }, { label: "學分加權平均", value: credits ? (published.reduce((n, g) => n + g.credits * g.score, 0) / credits).toFixed(2) : "—" }];
-    value.note = "採百分制，60 分及格。學生僅能看見已公布的成績；停修不計入平均與學分。";
+    value.note = teacher ? "60 分及格，成績公布後學生才能查看。" : "60 分及格，僅顯示已公布的成績；停修課程不計入平均與學分。";
     if (hideCurrentHistory) value.note += ` ${activeSemester} 學期成績查詢尚未開放，此處僅顯示其他學期資料。`;
     if (!teacher) {
       const withdrawals = rows<{ id: number; semester: string; name: string; credits: number }>(
@@ -147,17 +147,17 @@ export function getAcademicData(user: CurrentUser, path: string, params: URLSear
        JOIN course_offerings o ON o.id = a.offering_id JOIN courses c ON c.id = o.course_id
        WHERE ${teacher ? "o.teacher_user_id = ? AND o.id = ?" : "a.student_user_id = ? AND o.semester = ?"} ORDER BY a.attendance_date DESC, a.period, u.username`, user.id, teacher ? offeringId : semester);
     value.records = attendance.map((a) => ({ id: a.id, cells: [a.date, a.name, a.username, a.studentName, String(a.period), ({ absent: "缺課", late: "遲到", leave: "請假" } as Record<string, string>)[a.status], a.note] }));
-    value.note = "每筆記錄代表一節課；老師可重新登錄同一日期與節次以更正，也可將該節標記為出席來移除缺曠紀錄。";
+    value.note = teacher ? "重新登錄同一日期與節次即可更正；選「出席」會移除該節紀錄。" : "每筆紀錄代表一節課，如有疑問請洽授課教師。";
   }
   if (path === "/student/reward-punishment" || path === "/teacher/discipline") {
-    value.columns = ["日期", "學號", "姓名", "類型", "事由", "登錄老師"];
+    value.columns = ["日期", "學號", "姓名", "類型", "事由", "登錄教師"];
     if (teacher) value.students = rows<AcademicStudent>(`SELECT s.user_id AS id, u.username, s.name, s.department, s.grade FROM students s JOIN users u ON u.id = s.user_id WHERE s.department = ? ORDER BY u.username`, identity.department);
     const records = rows<{ id: number; date: string; username: string; studentName: string; kind: string; reason: string; teacherName: string }>(
       `SELECT d.id, d.record_date AS date, u.username, s.name AS studentName, d.kind, d.reason, t.name AS teacherName
        FROM student_discipline d JOIN students s ON s.user_id = d.student_user_id JOIN users u ON u.id = s.user_id
        JOIN teachers t ON t.user_id = d.teacher_user_id WHERE ${teacher ? "d.teacher_user_id = ?" : "d.student_user_id = ?"} ORDER BY d.record_date DESC, d.id DESC`, user.id);
     value.records = records.map((d) => ({ id: d.id, cells: [d.date, d.username, d.studentName, d.kind === "reward" ? "獎勵" : "懲處", d.reason, d.teacherName] }));
-    value.note = teacher ? "此版本由同系老師登錄獎懲；只能管理自己登錄的記錄。" : "顯示個人全部獎懲紀錄。";
+    value.note = teacher ? "可登錄同系學生的獎懲，並移除自己登錄的紀錄。" : "顯示個人全部獎懲紀錄。";
   }
   if (["/course/withdraw", "/course/general", "/student/military-service", "/teacher/applications"].includes(path)) {
     if (path === "/course/withdraw") value.withdrawalOpen = isWithdrawalOpen(semester);
@@ -182,9 +182,9 @@ export function getAcademicData(user: CurrentUser, path: string, params: URLSear
       return { id: a.id, status: a.status, kind: a.kind, cells };
     });
     value.note = path === "/course/withdraw" ? "送出即完成停修、移除選課並留下停修紀錄，不需教師審核，完成後不能自行取消。已公布成績的課程不可停修。"
-      : path === "/course/general" ? "老師將授課課程標記為通識後會列於此處。初選不保留名額；老師核准時會檢查加退選開放狀態、名額與衝堂後正式加選。"
-      : "兵役申請由同系老師審核並記錄結果；本系統只保存校內申請，不會送件至外部機關。";
-    if (teacher) value.note = "只處理自己授課課程的通識初選，以及同系學生的兵役申請。通識核准時依加選規則正式加入課程。";
+      : path === "/course/general" ? "初選不保留名額。教師核准時，須在加退選開放期間、仍有名額且未衝堂，才會加選成功。"
+      : "申請由同系教師審核。此為校內申請，不會代為向兵役機關送件。";
+    if (teacher) value.note = "可審核授課課程的通識初選，以及同系學生的兵役申請。核准通識初選後，學生會直接加選該課程。";
   }
   if (path === "/entry/teaching-evaluation" || path === "/teacher/evaluations") {
     if (teacher) {
@@ -194,7 +194,7 @@ export function getAcademicData(user: CurrentUser, path: string, params: URLSear
          FROM course_offerings o JOIN courses c ON c.id = o.course_id LEFT JOIN teaching_evaluations e ON e.offering_id = o.id
          WHERE o.teacher_user_id = ? AND o.semester = ? GROUP BY o.id ORDER BY c.course_code`, user.id, semester);
       value.records = results.map((e) => ({ id: e.id, cells: [e.name, String(e.count), e.average === null ? "—" : e.average.toFixed(2)] }));
-      value.note = "只顯示授課課程的彙總評分；不提供學生身分與個別評論。";
+      value.note = "評量採匿名統計，僅顯示各課程的平均評分。";
     } else {
       value.columns = ["課程", "評分（1–5）", "評論", "更新日期"];
       const evaluations = rows<{ id: number; name: string; rating: number; comment: string; updated: string }>(
@@ -202,7 +202,7 @@ export function getAcademicData(user: CurrentUser, path: string, params: URLSear
          JOIN course_offerings o ON o.id = e.offering_id JOIN courses c ON c.id = o.course_id
          WHERE e.student_user_id = ? AND o.semester = ? ORDER BY c.course_code`, user.id, semester);
       value.records = evaluations.map((e) => ({ id: e.id, cells: [e.name, String(e.rating), e.comment, e.updated.slice(0, 10)] }));
-      value.note = "每門已選課程可填一份評量，重送會更新原紀錄。老師只能查看彙總評分。";
+      value.note = "每門課可填寫一份，再次送出會取代先前的內容。教師只會看到平均評分與填答人數。";
     }
   }
   if (path === "/entry/questionnaire" || path === "/teacher/questionnaires") {
@@ -221,14 +221,14 @@ export function getAcademicData(user: CurrentUser, path: string, params: URLSear
         JOIN course_offerings o ON o.id = q.offering_id WHERE o.teacher_user_id = ? AND o.semester = ? ORDER BY r.updated_at DESC`, user.id, semester);
       value.records = answers.map((a) => ({ id: a.id, cells: [a.title, a.answer] }));
     }
-    value.note = "每份問卷有一題文字問題；開放時可填寫或修改，關閉後只能查看。老師看到的回答不包含學生身分。";
+    value.note = teacher ? "回答不會顯示學生身分；關閉問卷後，學生無法再填寫或修改。" : "問卷開放期間可填寫或修改，教師不會看到你的身分。";
   }
   if (path === "/query/teacher-schedule" || path === "/query/classroom-schedule") {
     if (path === "/query/teacher-schedule") {
       value.teachers = rows<{ id: number; name: string; department: string }>("SELECT user_id AS id, name, department FROM teachers ORDER BY department, name");
       const id = params.get("teacherId");
       value.teacherId = id ? Number(id) : teacher ? user.id : null;
-      if (id && (!/^[1-9]\d*$/.test(id) || !value.teachers.some((t) => t.id === value.teacherId))) throw new Response("老師無效", { status: 400 });
+      if (id && (!/^[1-9]\d*$/.test(id) || !value.teachers.some((t) => t.id === value.teacherId))) throw new Response("教師無效", { status: 400 });
     } else {
       value.classrooms = rows<{ classroom: string }>("SELECT DISTINCT s.classroom FROM course_schedules s JOIN course_offerings o ON o.id = s.offering_id WHERE o.semester = ? ORDER BY s.classroom", semester).map((s) => s.classroom);
       value.classroom = params.get("classroom") || "";

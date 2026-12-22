@@ -8,7 +8,7 @@ import { getAccount, parseAccountId, requireAccountKind } from "../../lib/admin-
 import { getTeacherSchedule } from "../../lib/teacher-schedule.server";
 
 export function meta() {
-  return [{ title: "查看帳號資料｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "查看帳號資料｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

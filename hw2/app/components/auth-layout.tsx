@@ -16,7 +16,6 @@ export function AuthLayout({ children, admin = false }: { children: ReactNode; a
         <p>{admin ? "集中管理帳號與校務設定，讓每一項作業順利進行。" : "課程、學習與教學事務，在同一個地方輕鬆掌握。"}</p>
         <ul className="auth-features"><li><MenuBookOutlined />{admin ? "學生與教師帳號管理" : "課程查詢與選課作業"}</li><li><CalendarMonthOutlined />{admin ? "選課與停修開放設定" : "個人課表與授課安排"}</li><li><AssignmentOutlined />{admin ? "校務查詢與作業設定" : "學習紀錄與教學事務"}</li></ul>
       </div>
-      <small className="auth-aside-footer">HW2</small>
     </aside>
     <section className="auth-form-region"><Paper variant="outlined" className="auth-card">{children}</Paper><p className="auth-footer">校務資訊系統 · {admin ? "管理員入口" : "學生／教師入口"}</p></section>
   </main>;
