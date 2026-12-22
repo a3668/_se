@@ -72,7 +72,7 @@ export function ThemeToggle() {
 						aria-pressed={active}
 						aria-label={option.label}
 						title={option.label}
-						className={`rounded-inner p-1.5 transition-colors duration-150 motion-reduce:transition-none ${active ? "bg-subtle text-fg" : "text-muted hover:text-fg"}`}
+						className={`flex h-10 w-9 items-center justify-center rounded-inner sm:h-8 sm:w-8 transition-colors duration-150 motion-reduce:transition-none ${active ? "bg-subtle text-fg" : "text-muted hover:text-fg"}`}
 					>
 						<svg
 							viewBox="0 0 24 24"

@@ -36,6 +36,9 @@ export const tertiaryClass = `font-medium text-secondary hover:text-fg ${colorTr
 /** 頁面頂端的「返回」連結 */
 export const backLinkClass = `text-sm ${tertiaryClass}`;
 
+/** 篩選表單旁的「清除篩選」 */
+export const clearFilterClass = `inline-flex min-h-10 items-center px-2 text-sm ${tertiaryClass}`;
+
 /** 內文中的連結:藍筆色加底線 */
 export const linkClass = `text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent ${colorTransition}`;
 

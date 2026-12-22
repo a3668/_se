@@ -20,8 +20,12 @@ export type AttemptRow = {
 	id: number;
 	questionId: number;
 	number: number;
+	/** 題組內的小題順序;單獨的題目為 null */
+	position: number | null;
 	type: "choice" | "truefalse";
 	chapterTitle: string;
+	/** 題目內容,用來取得原題的選項標記 */
+	content: string;
 	selected: string;
 	correct: string;
 	isCorrect: boolean;
@@ -32,38 +36,59 @@ import type { AttemptStats } from "./stats";
 
 export type { AttemptStats };
 
-/** 某位使用者在某門課的作答紀錄,由新到舊分頁 */
+export type AttemptFilters = {
+	chapterId?: number;
+	/** 只列答錯的作答;統計仍包含答對的作答 */
+	wrongOnly?: boolean;
+	limit: number;
+	offset: number;
+};
+
+/**
+ * 某位使用者在某門課的作答紀錄,由新到舊分頁。
+ * stats 只套用章節篩選,所以只看答錯時仍能顯示該範圍的正確率;
+ * total 是套用全部篩選後的筆數,給分頁用。
+ */
 export async function listAttempts(
 	db: D1Database,
 	userId: string,
 	courseId: number,
-	{ limit, offset }: { limit: number; offset: number },
-): Promise<{ attempts: AttemptRow[]; stats: AttemptStats }> {
-	const where = `FROM attempts a
+	{ chapterId, wrongOnly, limit, offset }: AttemptFilters,
+): Promise<{ attempts: AttemptRow[]; stats: AttemptStats; total: number }> {
+	const where = ["a.user_id = ?", "ch.course_id = ?"];
+	const params: (string | number)[] = [userId, courseId];
+	if (chapterId) {
+		where.push("q.chapter_id = ?");
+		params.push(chapterId);
+	}
+	const from = `FROM attempts a
 		JOIN questions q ON q.id = a.question_id
 		JOIN chapters ch ON ch.id = q.chapter_id
-		WHERE a.user_id = ? AND ch.course_id = ?`;
+		WHERE ${where.join(" AND ")}`;
+	const rowFilter = wrongOnly ? "AND a.is_correct = 0" : "";
 
 	const [rows, stats] = await Promise.all([
 		db
 			.prepare(
-				`SELECT a.id, a.question_id AS questionId, q.number, q.type, ch.title AS chapterTitle,
-				        a.selected, q.correct, a.is_correct AS isCorrect, a.created_at AS createdAt
-				 ${where}
+				`SELECT a.id, a.question_id AS questionId, q.number, q.position, q.type, ch.title AS chapterTitle,
+				        q.content, a.selected, q.correct, a.is_correct AS isCorrect, a.created_at AS createdAt
+				 ${from} ${rowFilter}
 				 ORDER BY a.created_at DESC, a.id DESC
 				 LIMIT ? OFFSET ?`,
 			)
-			.bind(userId, courseId, limit, offset)
+			.bind(...params, limit, offset)
 			.all<Omit<AttemptRow, "isCorrect"> & { isCorrect: number }>(),
 		db
-			.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(a.is_correct), 0) AS correct ${where}`)
-			.bind(userId, courseId)
+			.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(a.is_correct), 0) AS correct ${from}`)
+			.bind(...params)
 			.first<AttemptStats>(),
 	]);
 
+	const totals = stats ?? { total: 0, correct: 0 };
 	return {
 		attempts: rows.results.map((row) => ({ ...row, isCorrect: row.isCorrect === 1 })),
-		stats: stats ?? { total: 0, correct: 0 },
+		stats: totals,
+		total: wrongOnly ? totals.total - totals.correct : totals.total,
 	};
 }
 

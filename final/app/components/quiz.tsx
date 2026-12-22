@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
+import { formatKeys } from "../lib/answer-format";
 import { answerKeys, isCorrect } from "../lib/grading";
 import type { ChoiceOption } from "../lib/parse-choices";
 import { buttonClass } from "../lib/ui";
@@ -18,11 +19,6 @@ type QuizProps = {
 	status?: React.ReactNode;
 };
 
-export const TRUE_FALSE_OPTIONS: ChoiceOption[] = [
-	{ key: "T", label: "○", text: "對" },
-	{ key: "F", label: "✕", text: "錯" },
-];
-
 /**
  * 答案卡式作答:選項是可以塗滿的格子(單選為圓、複選為方)。
  * 送出後每個選項分成四種狀態,除了紅綠之外還靠線型區分(規範 8.2):
@@ -34,7 +30,19 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [submitted, setSubmitted] = useState(false);
+	// 題組頁同時有多個 Quiz,各自一組 name,方向鍵才不會跨到別的小題
+	const name = useId();
+	const optionsRef = useRef<HTMLDivElement>(null);
+	const resultRef = useRef<HTMLParagraphElement>(null);
+	const interacted = useRef(false);
 	const right = submitted && isCorrect(selected, correct);
+
+	// 送出、重新作答的按鈕按下後會消失,把焦點接到批改結果或第一個選項,鍵盤操作才不會中斷
+	useEffect(() => {
+		if (!interacted.current) return;
+		if (submitted) resultRef.current?.focus();
+		else optionsRef.current?.querySelector("input")?.focus();
+	}, [submitted]);
 
 	function toggle(key: string) {
 		if (submitted) return;
@@ -48,6 +56,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 	}
 
 	function submit() {
+		interacted.current = true;
 		setSubmitted(true);
 		onSubmit?.([...selected]);
 	}
@@ -57,12 +66,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 		setSubmitted(false);
 	}
 
-	const answerText = formatAnswer
-		? formatAnswer([...correctKeys])
-		: options
-				.filter((o) => correctKeys.has(o.key))
-				.map((o) => o.label)
-				.join(" ");
+	const answerText = formatAnswer ? formatAnswer([...correctKeys]) : formatKeys(options, correctKeys);
 
 	return (
 		<div>
@@ -70,7 +74,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 				<p className="mb-3 text-sm font-medium text-fg">複選題：選出所有正確的選項</p>
 			)}
 
-			<div role={multiple ? "group" : "radiogroup"} aria-label="選項" className="grid gap-1">
+			<div ref={optionsRef} role={multiple ? "group" : "radiogroup"} aria-label="選項" className="grid gap-1">
 				{options.map((option) => {
 					const checked = selected.has(option.key);
 					const status = optionStatus(submitted, checked, correctKeys.has(option.key));
@@ -82,7 +86,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 						>
 							<input
 								type={multiple ? "checkbox" : "radio"}
-								name="quiz-option"
+								name={name}
 								value={option.key}
 								checked={checked}
 								disabled={submitted}
@@ -119,8 +123,8 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 					送出答案
 				</button>
 			) : (
-				<div role="status" className={`mt-6 border-t-2 pt-5 ${right ? "border-ok" : "border-pen"}`}>
-					<p className={`font-serif text-2xl font-bold ${right ? "text-ok" : "text-pen"}`}>
+				<div className={`mt-6 border-t-2 pt-5 ${right ? "border-ok" : "border-pen"}`}>
+					<p ref={resultRef} tabIndex={-1} className={`font-serif text-2xl font-bold ${right ? "text-ok" : "text-pen"}`}>
 						{right ? "✓ 答對了" : "✕ 答錯了"}
 					</p>
 					<p className="mt-1 text-fg-soft">正確答案：{answerText}</p>
@@ -130,7 +134,7 @@ export function Quiz({ options, correct, explanation, formatAnswer, onSubmit, st
 							<Markdown>{explanation}</Markdown>
 						</div>
 					)}
-					{status && <div className="mt-4 text-sm">{status}</div>}
+					<div role="status" className="mt-4 text-sm">{status}</div>
 					<button type="button" onClick={reset} className={`mt-5 ${buttonClass("secondary", "sm")}`}>
 						重新作答
 					</button>

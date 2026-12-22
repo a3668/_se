@@ -43,10 +43,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				<p className="mt-5 max-w-[36em] text-lg leading-relaxed text-secondary">
 					依章節、題型或關鍵字找題目。選擇題和是非題送出就批改，並附上詳解；問答題可以展開參考答案。登入後會保存每次作答，方便回頭複習答錯的題目。
 				</p>
-				<div className="mt-6">
+				<div className="mt-6 flex flex-wrap gap-3">
 					<Show when="signed-in">
 						<Link to="/history" className={buttonClass("secondary")}>
 							查看作答紀錄
+						</Link>
+						<Link to="/favorites" className={buttonClass("secondary")}>
+							查看收藏
 						</Link>
 					</Show>
 					<Show when="signed-out">
