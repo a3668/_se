@@ -82,17 +82,17 @@ export async function listChapters(db: D1Database, courseId: number) {
 	return result.results;
 }
 
+type ItemOwner = { wrongBy?: string; favoriteBy?: string };
+
 /**
- * 依章節、題型、關鍵字篩選並分頁。題組算一個項目:任一子題符合條件、或題幹命中關鍵字,
- * 就列出整個題組(含全部子題)。回傳該頁項目與符合條件的項目總數。
+ * 篩選條件對應的 FROM ... WHERE 與綁定參數,題目列表和上一題、下一題共用,兩邊的範圍才會一致。
  * wrongBy 給 userId 時只列這位使用者錯過的題目(錯題本),題組有任一小題錯過就算;
  * favoriteBy 給 userId 時只列這位使用者收藏的項目。
  */
-export async function searchItems(
-	db: D1Database,
+function filterItems(
 	courseId: number,
-	filters: QuestionFilters,
-	{ wrongBy, favoriteBy }: { wrongBy?: string; favoriteBy?: string } = {},
+	filters: Omit<QuestionFilters, "page">,
+	{ wrongBy, favoriteBy }: ItemOwner,
 ) {
 	const where = ["ch.course_id = ?"];
 	const params: (string | number)[] = [courseId];
@@ -129,6 +129,20 @@ export async function searchItems(
 	              JOIN chapters ch ON ch.id = q.chapter_id
 	              LEFT JOIN question_groups g ON g.id = q.group_id
 	              WHERE ${where.join(" AND ")}`;
+	return { from, params, terms: search.terms };
+}
+
+/**
+ * 依章節、題型、關鍵字篩選並分頁。題組算一個項目:任一子題符合條件、或題幹命中關鍵字,
+ * 就列出整個題組(含全部子題)。回傳該頁項目與符合條件的項目總數。
+ */
+export async function searchItems(
+	db: D1Database,
+	courseId: number,
+	filters: QuestionFilters,
+	owner: ItemOwner = {},
+) {
+	const { from, params, terms } = filterItems(courseId, filters, owner);
 	const offset = (filters.page - 1) * PAGE_SIZE;
 
 	const [count, rows] = await db.batch([
@@ -147,7 +161,7 @@ export async function searchItems(
 	return {
 		total: (count.results[0] as { total: number }).total,
 		items: await loadItems(db, refs),
-		terms: search.terms,
+		terms,
 	};
 }
 
@@ -246,34 +260,47 @@ export async function getGroup(db: D1Database, courseId: number, id: number) {
 }
 
 /**
- * 同章節的上一個、下一個項目(題組算一個)。
- * 項目依題號排序,同題號再依第一個題目的 id;position 為目前項目的 (題號, 第一個題目 id)。
+ * 篩選範圍內的上一個、下一個項目(題組算一個),順序和題目列表相同。
+ * 用位置比較而不是找出目前項目在清單的第幾個,所以目前項目不在範圍內(例如剛取消收藏)時仍然有結果。
  */
 export async function getAdjacentItems(
 	db: D1Database,
-	chapterId: number,
-	position: { number: number; firstId: number },
+	courseId: number,
+	filters: Omit<QuestionFilters, "page">,
+	owner: ItemOwner,
+	/** firstId 為目前項目第一個題目的 id */
+	current: { ref: ItemRef; chapterId: number; number: number; firstId: number },
 ) {
-	const items = `WITH items AS (
-		SELECT ${ITEM_KIND} AS kind, ${ITEM_ID} AS itemId, q.number, MIN(q.id) AS firstId
-		FROM questions q WHERE q.chapter_id = ?
-		GROUP BY kind, itemId
-	)`;
+	const { from, params } = filterItems(courseId, filters, owner);
+	const adjacent = (compare: "<" | ">", direction: "ASC" | "DESC") =>
+		db
+			.prepare(
+				`WITH items AS (
+					SELECT ${ITEM_KIND} AS kind, ${ITEM_ID} AS itemId,
+					       MIN(ch.sort_order) AS chapterOrder, MIN(ch.id) AS chapterId,
+					       MIN(q.number) AS number, MIN(q.id) AS firstId
+					${from}
+					GROUP BY ${ITEM_KIND}, ${ITEM_ID}
+				)
+				SELECT kind, itemId, number FROM items
+				WHERE (chapterOrder, chapterId, number, firstId)
+				      ${compare} ((SELECT sort_order FROM chapters WHERE id = ?), ?, ?, ?)
+				  AND NOT (kind = ? AND itemId = ?)
+				ORDER BY chapterOrder ${direction}, chapterId ${direction}, number ${direction}, firstId ${direction}
+				LIMIT 1`,
+			)
+			.bind(
+				...params,
+				current.chapterId,
+				current.chapterId,
+				current.number,
+				current.firstId,
+				current.ref.kind === "group" ? "g" : "q",
+				current.ref.id,
+			);
 	const [prev, next] = await db.batch<ItemRow & { number: number }>([
-		db
-			.prepare(
-				`${items} SELECT kind, itemId, number FROM items
-				 WHERE (number, firstId) < (?, ?)
-				 ORDER BY number DESC, firstId DESC LIMIT 1`,
-			)
-			.bind(chapterId, position.number, position.firstId),
-		db
-			.prepare(
-				`${items} SELECT kind, itemId, number FROM items
-				 WHERE (number, firstId) > (?, ?)
-				 ORDER BY number ASC, firstId ASC LIMIT 1`,
-			)
-			.bind(chapterId, position.number, position.firstId),
+		adjacent("<", "DESC"),
+		adjacent(">", "ASC"),
 	]);
 
 	const toLink = (row: (ItemRow & { number: number }) | undefined): ItemLink | null =>

@@ -11,21 +11,21 @@ import { latestResults } from "../lib/attempts.server";
 import { favoriteRefs } from "../lib/favorites.server";
 import { getUserId } from "../lib/auth.server";
 import { requireCourse } from "../lib/course.server";
-import { parseId } from "../lib/params";
 import { pageCount, parsePage } from "../lib/pagination";
 import { stripFigures } from "../lib/figure";
-import { formatItemRef, itemUrl } from "../lib/items";
+import type { ItemSource } from "../lib/item-source";
+import { formatItemRef } from "../lib/items";
+import { itemUrlInList, parseListScope } from "../lib/list-scope";
 import { parseChoices } from "../lib/parse-choices";
 import { listChapters, searchItems } from "../lib/queries.server";
 import {
-	isQuestionType,
 	type ItemRef,
 	type ListItem,
 	type Question,
 	QUESTION_TYPE_LABELS,
 	QUESTION_TYPES,
 } from "../lib/types";
-import { backLinkClass, buttonClass, fieldClass, rowHoverClass } from "../lib/ui";
+import { backLinkClass, buttonClass, clearFilterClass, fieldClass, rowHoverClass } from "../lib/ui";
 import type { Route } from "./+types/questions";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -38,13 +38,8 @@ export async function loader(args: Route.LoaderArgs) {
 	const course = await requireCourse(db, params.course);
 	const url = new URL(request.url);
 
-	const rawType = url.searchParams.get("type");
 	const filters = {
-		chapterId: parseId(url.searchParams.get("chapter")),
-		type: isQuestionType(rawType) ? rawType : undefined,
-		q: url.searchParams.get("q")?.trim() || undefined,
-		// ?status=wrong 只列曾經答錯過的題目(錯題本,答對後也保留);?status=favorite 只列收藏
-		status: parseStatus(url.searchParams.get("status")),
+		...parseListScope(url.searchParams),
 		page: parsePage(url.searchParams.get("page")),
 	};
 
@@ -84,6 +79,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 	const { course, chapters, filters, items, total, terms, signedIn } = loaderData;
 	const chapter = chapters.find((c) => c.id === filters.chapterId);
 	const base = `/${course.slug}`;
+	const filtered = Boolean(filters.chapterId || filters.type || filters.status || filters.q);
 	const location = useLocation();
 	// 題目頁的「返回列表」回到目前這一頁(保留篩選與頁數)
 	const backState: BackState = { backTo: `${location.pathname}${location.search}` };
@@ -149,6 +145,11 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 				<button type="submit" className={buttonClass("primary")}>
 					篩選
 				</button>
+				{filtered && (
+					<Link to={`${base}/questions`} className={clearFilterClass}>
+						清除篩選
+					</Link>
+				)}
 			</Form>
 
 			{/* 整份題目清單包在一個卷面容器裡:頂部資訊列,每題用細線分隔,整列可點 */}
@@ -173,7 +174,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 									className={`group relative grid gap-x-6 gap-y-2 px-4 py-5 sm:grid-cols-[5.5rem_1fr_auto] sm:px-5 ${rowHoverClass}`}
 								>
 									<Link
-										to={itemUrl(course.slug, ref)}
+										to={itemUrlInList(course.slug, ref, filters)}
 										state={backState}
 										className="font-serif text-lg font-bold text-fg after:absolute after:inset-0 group-hover:text-accent"
 									>
@@ -229,18 +230,12 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 	);
 }
 
-type ListStatus = "wrong" | "favorite";
-
-function parseStatus(raw: string | null): ListStatus | undefined {
-	return raw === "wrong" || raw === "favorite" ? raw : undefined;
-}
-
-const STATUS_TITLES: Record<ListStatus, string> = { wrong: "錯題本", favorite: "收藏" };
-const STATUS_DESCRIPTIONS: Record<ListStatus, string> = {
+const STATUS_TITLES: Record<ItemSource, string> = { wrong: "錯題本", favorite: "收藏" };
+const STATUS_DESCRIPTIONS: Record<ItemSource, string> = {
 	wrong: "曾經答錯過的題目，答對後也會保留在這裡。",
 	favorite: "點星星收藏的題目，題組整組算一題。",
 };
-const STATUS_EMPTY: Record<ListStatus, string> = {
+const STATUS_EMPTY: Record<ItemSource, string> = {
 	wrong: "還沒有答錯過的題目。",
 	favorite: "還沒有收藏題目，在題目頁或列表點星星就能收藏。",
 };

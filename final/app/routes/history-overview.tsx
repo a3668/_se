@@ -63,7 +63,7 @@ export default function HistoryOverview({ loaderData }: Route.ComponentProps) {
 									</span>
 									{r.stats.total === 0 && (
 										<Link to={`/${r.slug}/questions`} className={buttonClass("secondary", "sm")}>
-											開始練習
+											瀏覽題目
 										</Link>
 									)}
 								</>

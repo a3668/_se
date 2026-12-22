@@ -53,6 +53,17 @@ export async function action(args: Route.ActionArgs) {
 	return data({ ok: true as const });
 }
 
+/** 斷線或伺服器錯誤時回傳失敗結果,讓收藏按鈕顯示訊息,不要讓整頁變成錯誤畫面 */
+export async function clientAction({ serverAction }: Route.ClientActionArgs) {
+	try {
+		return await serverAction();
+	} catch (error) {
+		// 轉址要照常往外丟
+		if (error instanceof Response) throw error;
+		return data({ ok: false as const, error: "無法連線到伺服器" }, { status: 503 });
+	}
+}
+
 export default function Favorites({ loaderData }: Route.ComponentProps) {
 	const { rows, total } = loaderData;
 
@@ -88,7 +99,7 @@ export default function Favorites({ loaderData }: Route.ComponentProps) {
 									<>
 										<span className="text-muted">還沒有收藏</span>
 										<Link to={`/${r.slug}/questions`} className={buttonClass("secondary", "sm")}>
-											開始練習
+											瀏覽題目
 										</Link>
 									</>
 								)

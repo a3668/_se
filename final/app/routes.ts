@@ -19,5 +19,6 @@ export default [
 		route(":course/groups/:id", "routes/group.tsx"),
 		route(":course/random", "routes/random.ts"),
 		route(":course/history", "routes/history.tsx"),
+		route("*", "routes/not-found.tsx"),
 	]),
 ] satisfies RouteConfig;

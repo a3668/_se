@@ -131,6 +131,38 @@ html {
 	outline-offset: 2px;
 }
 
+/* 「跳到主要內容」會把焦點放到 main,整塊內容不需要外框 */
+main:focus-visible {
+	outline: none;
+}
+
+/* 換頁載入條:延遲 150ms 才出現,很快完成的換頁不會閃一下 */
+.nav-progress {
+	@apply fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-accent;
+	animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms both;
+}
+@keyframes nav-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(0.95);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.nav-progress {
+		animation: nav-progress-show 1ms 150ms both;
+	}
+	@keyframes nav-progress-show {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+}
+
 /* 題目 Markdown 內容:像印出來的試卷 */
 .markdown {
 	@apply max-w-[40em] font-serif leading-[1.85];

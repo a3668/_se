@@ -7,6 +7,7 @@ import { ItemNav } from "../components/item-nav";
 import { Markdown } from "../components/markdown";
 import { Quiz } from "../components/quiz";
 import { TypeBadge } from "../components/type-badge";
+import { loadAdjacent } from "../lib/adjacent.server";
 import { getUserId } from "../lib/auth.server";
 import { readBackTo } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
@@ -14,8 +15,9 @@ import { requireCourse } from "../lib/course.server";
 import { isFavorite } from "../lib/favorites.server";
 import { sourceBackTo, parseItemSource } from "../lib/item-source";
 import { itemUrl } from "../lib/items";
+import { listUrl } from "../lib/list-scope";
 import { parseId } from "../lib/params";
-import { getAdjacentItems, getQuestion } from "../lib/queries.server";
+import { getQuestion } from "../lib/queries.server";
 import { getQuiz } from "../lib/quiz";
 import { submitAttempt } from "../lib/submit-attempt.server";
 import { backLinkClass, sheetClass, tertiaryClass } from "../lib/ui";
@@ -35,16 +37,22 @@ export async function loader(args: Route.LoaderArgs) {
 	if (!question) throw data("找不到題目", { status: 404 });
 
 	// 題組的子題不單獨作答,轉到題組頁(保留 from=random 等參數)
+	const url = new URL(request.url);
 	if (question.groupId) {
-		const url = new URL(request.url);
 		throw redirect(`${itemUrl(course.slug, { kind: "group", id: question.groupId })}${url.search}`);
 	}
 
-	const [adjacent, userId] = await Promise.all([
-		getAdjacentItems(db, question.chapterId, { number: question.number, firstId: question.id }),
-		getUserId(args),
+	const userId = await getUserId(args);
+	const ref = { kind: "question" as const, id: question.id };
+	const [adjacent, favorite] = await Promise.all([
+		loadAdjacent(db, course.id, userId, url.searchParams, {
+			ref,
+			chapterId: question.chapterId,
+			number: question.number,
+			firstId: question.id,
+		}),
+		userId ? isFavorite(db, userId, ref) : false,
 	]);
-	const favorite = userId ? await isFavorite(db, userId, { kind: "question", id: question.id }) : false;
 	return { course, question, ...adjacent, signedIn: userId !== null, favorite };
 }
 
@@ -64,17 +72,18 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function Question({ loaderData }: Route.ComponentProps) {
-	const { course, question, prev, next, signedIn, favorite } = loaderData;
+	const { course, question, prev, next, list, signedIn, favorite } = loaderData;
 	const [searchParams] = useSearchParams();
 	const base = `/${course.slug}`;
 	const chapterUrl = `${base}/questions?chapter=${question.chapterId}`;
 	const quiz = getQuiz(question);
 
-	// 從列表點進來時回到原本的列表;從錯題或收藏抽題時回到那個範圍的入口;其餘回到本章列表
+	// 從列表點進來時回到原本的列表;從錯題或收藏抽題時回到那個範圍的入口;
+	// 直接開啟帶有清單範圍的網址時回到那份清單;其餘回到本章列表
 	const location = useLocation();
 	const backTo = readBackTo(location.state)
 		?? sourceBackTo(course.slug, parseItemSource(searchParams.get("source")))
-		?? chapterUrl;
+		?? (list ? listUrl(course.slug, list) : chapterUrl);
 	const recorder = useAttemptRecorder(signedIn);
 
 	return (
@@ -90,7 +99,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 				</nav>
 			</div>
 
-			<div className="mt-4 flex items-center gap-3">
+			<div className="mt-4 flex flex-wrap items-center gap-3">
 				<h1 className="font-serif text-3xl font-bold text-fg">第 {question.number} 題</h1>
 				<TypeBadge type={question.type} />
 				<FavoriteButton item={{ kind: "question", id: question.id }} favorite={favorite} signedIn={signedIn} />
@@ -123,6 +132,7 @@ export default function Question({ loaderData }: Route.ComponentProps) {
 				current={{ kind: "question", id: question.id }}
 				prev={prev}
 				next={next}
+				list={list}
 				backTo={backTo}
 				searchParams={searchParams}
 			/>

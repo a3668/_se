@@ -1,5 +1,6 @@
 import { Link, useFetcher, useLocation } from "react-router";
 
+import { signInUrl } from "../lib/sign-in-url";
 import { linkClass } from "../lib/ui";
 
 type RecordResult = { ok: true } | { ok: false; error: string };
@@ -21,9 +22,8 @@ export function useAttemptRecorder(signedIn: boolean, questionId?: number) {
 		fetcher.submit(formData, { method: "post" });
 	}
 
-	const signInUrl = `/sign-in?redirect_url=${encodeURIComponent(location.pathname + location.search)}`;
 	const status = !signedIn ? (
-		<Link to={signInUrl} className={linkClass}>
+		<Link to={signInUrl(location)} className={linkClass}>
 			登入後可保存作答紀錄
 		</Link>
 	) : fetcher.state !== "idle" ? (

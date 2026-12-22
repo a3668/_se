@@ -2,8 +2,6 @@ import { zhTW } from "@clerk/localizations/zh-TW";
 import { ClerkProvider } from "@clerk/react-router";
 import { rootAuthLoader } from "@clerk/react-router/server";
 import {
-	isRouteErrorResponse,
-	Link,
 	Links,
 	Meta,
 	Outlet,
@@ -14,10 +12,10 @@ import {
 import type { Route } from "./+types/root";
 import "katex/dist/katex.min.css";
 import "./app.css";
+import { ErrorContent } from "./components/error-content";
 import { clerkAppearance } from "./lib/clerk-appearance";
 import { clerkAuthMiddleware } from "./lib/clerk.server";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
-import { buttonClass } from "./lib/ui";
 
 // Clerk 的 getAuth / rootAuthLoader 都要先經過這個 middleware
 export const middleware: Route.MiddlewareFunction[] = [clerkAuthMiddleware];
@@ -26,6 +24,7 @@ export const middleware: Route.MiddlewareFunction[] = [clerkAuthMiddleware];
 export const loader = (args: Route.LoaderArgs) => rootAuthLoader(args);
 
 export const links: Route.LinksFunction = () => [
+	{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 	{ rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
 	{
@@ -68,34 +67,11 @@ export default function App({ loaderData }: Route.ComponentProps) {
 	);
 }
 
+/** layout 以外的錯誤(例如 root loader 失敗)才會到這裡,這時沒有頁首與頁尾 */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-	let message = "發生錯誤";
-	let details = "頁面載入時發生未預期的錯誤。";
-	let stack: string | undefined;
-
-	if (isRouteErrorResponse(error)) {
-		message = error.status === 404 ? "404" : "錯誤";
-		details =
-			error.status === 404
-				? typeof error.data === "string" ? error.data : "找不到這個頁面。"
-				: error.statusText || details;
-	} else if (import.meta.env.DEV && error instanceof Error) {
-		details = error.message;
-		stack = error.stack;
-	}
-
 	return (
-		<main className="mx-auto max-w-3xl p-6 pt-16">
-			<h1 className="font-serif text-3xl font-bold text-fg">{message}</h1>
-			<p className="mt-2 text-secondary">{details}</p>
-			<Link to="/" className={`mt-6 inline-block ${buttonClass("secondary")}`}>
-				回首頁
-			</Link>
-			{stack && (
-				<pre className="mt-6 w-full overflow-x-auto rounded-sheet border border-line bg-subtle p-4 text-sm">
-					<code>{stack}</code>
-				</pre>
-			)}
+		<main className="mx-auto max-w-6xl px-4 py-16 lg:px-8">
+			<ErrorContent error={error} />
 		</main>
 	);
 }

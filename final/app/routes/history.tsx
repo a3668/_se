@@ -12,7 +12,7 @@ import { PAGE_SIZE, pageCount, parsePage } from "../lib/pagination";
 import { parseId } from "../lib/params";
 import { countWrongItems, listChapters } from "../lib/queries.server";
 import { correctRate } from "../lib/stats";
-import { backLinkClass, buttonClass, fieldClass, linkClass } from "../lib/ui";
+import { backLinkClass, buttonClass, clearFilterClass, fieldClass, linkClass } from "../lib/ui";
 import type { Route } from "./+types/history";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -130,6 +130,11 @@ export default function History({ loaderData }: Route.ComponentProps) {
 				<button type="submit" className={buttonClass("primary")}>
 					篩選
 				</button>
+				{(filters.chapterId || filters.wrongOnly) && (
+					<Link to={`${base}/history`} className={clearFilterClass}>
+						清除篩選
+					</Link>
+				)}
 			</Form>
 
 			{attempts.length > 0 ? (
@@ -146,7 +151,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 							>
 								{attempt.isCorrect ? "✓" : "✕"}
 							</span>
-							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+							<div className="flex min-w-0 grow basis-[calc(100%-4rem)] flex-wrap items-center gap-x-3 gap-y-1 sm:basis-0">
 								<Link
 									to={`${base}/questions/${attempt.questionId}`}
 									state={backState}
@@ -157,7 +162,8 @@ export default function History({ loaderData }: Route.ComponentProps) {
 								<TypeBadge type={attempt.type} />
 								<span className="text-xs text-muted">{attempt.chapterTitle}</span>
 							</div>
-							<div className="text-sm text-fg-soft">
+							{/* 手機上換到下一列,和題號左緣對齊 */}
+						<div className="pl-12 text-sm text-fg-soft sm:pl-0">
 								你的答案 <span className="font-medium text-fg">{attempt.selectedText}</span>
 								{!attempt.isCorrect && (
 									<>

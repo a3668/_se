@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { data, Link, useLocation, useSearchParams } from "react-router";
 
 import { AnswerReveal } from "../components/answer-reveal";
@@ -8,14 +8,16 @@ import { ItemNav } from "../components/item-nav";
 import { Markdown } from "../components/markdown";
 import { Quiz } from "../components/quiz";
 import { TypeBadge } from "../components/type-badge";
+import { loadAdjacent } from "../lib/adjacent.server";
 import { getUserId } from "../lib/auth.server";
 import { readBackTo } from "../lib/back-link";
 import { getAppEnv } from "../lib/cloudflare-context";
 import { requireCourse } from "../lib/course.server";
 import { isFavorite } from "../lib/favorites.server";
 import { sourceBackTo, parseItemSource } from "../lib/item-source";
+import { listUrl } from "../lib/list-scope";
 import { parseId } from "../lib/params";
-import { getAdjacentItems, getGroup } from "../lib/queries.server";
+import { getGroup } from "../lib/queries.server";
 import { getQuiz } from "../lib/quiz";
 import { submitAttempt } from "../lib/submit-attempt.server";
 import type { Question } from "../lib/types";
@@ -28,7 +30,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export async function loader(args: Route.LoaderArgs) {
-	const { context, params } = args;
+	const { context, params, request } = args;
 	const db = getAppEnv(context).DB;
 	const course = await requireCourse(db, params.course);
 	const id = parseId(params.id);
@@ -37,11 +39,17 @@ export async function loader(args: Route.LoaderArgs) {
 
 	const { group, questions } = found;
 	const firstId = Math.min(...questions.map((q) => q.id));
-	const [adjacent, userId] = await Promise.all([
-		getAdjacentItems(db, group.chapterId, { number: group.number, firstId }),
-		getUserId(args),
+	const userId = await getUserId(args);
+	const ref = { kind: "group" as const, id: group.id };
+	const [adjacent, favorite] = await Promise.all([
+		loadAdjacent(db, course.id, userId, new URL(request.url).searchParams, {
+			ref,
+			chapterId: group.chapterId,
+			number: group.number,
+			firstId,
+		}),
+		userId ? isFavorite(db, userId, ref) : false,
 	]);
-	const favorite = userId ? await isFavorite(db, userId, { kind: "group", id: group.id }) : false;
 	return { course, group, questions, ...adjacent, signedIn: userId !== null, favorite };
 }
 
@@ -66,15 +74,15 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function Group({ loaderData }: Route.ComponentProps) {
-	const { course, group, questions, prev, next, signedIn, favorite } = loaderData;
+	const { course, group, questions, prev, next, list, signedIn, favorite } = loaderData;
 	const [searchParams] = useSearchParams();
 	const base = `/${course.slug}`;
 	const chapterUrl = `${base}/questions?chapter=${group.chapterId}`;
 	const location = useLocation();
-	// 同題目頁:原本的列表 → 抽題範圍的入口 → 本章列表
+	// 同題目頁:原本的列表 → 抽題範圍的入口 → 網址帶的清單 → 本章列表
 	const backTo = readBackTo(location.state)
 		?? sourceBackTo(course.slug, parseItemSource(searchParams.get("source")))
-		?? chapterUrl;
+		?? (list ? listUrl(course.slug, list) : chapterUrl);
 
 	return (
 		<article>
@@ -113,6 +121,7 @@ export default function Group({ loaderData }: Route.ComponentProps) {
 				current={{ kind: "group", id: group.id }}
 				prev={prev}
 				next={next}
+				list={list}
 				backTo={backTo}
 				searchParams={searchParams}
 			/>
@@ -126,35 +135,22 @@ export default function Group({ loaderData }: Route.ComponentProps) {
  */
 function SubQuestions({ questions, signedIn }: { questions: Question[]; signedIn: boolean }) {
 	const [unlocked, setUnlocked] = useState(1);
-	const headings = useRef<(HTMLHeadingElement | null)[]>([]);
-	const advanced = useRef(false);
-
-	// 新解鎖的小題把焦點移到標題,鍵盤與螢幕閱讀器使用者知道下一題出現了
-	useEffect(() => {
-		if (!advanced.current) return;
-		headings.current[unlocked - 1]?.focus();
-	}, [unlocked]);
 
 	function complete(index: number) {
-		if (index + 1 < unlocked) return;
-		advanced.current = true;
 		setUnlocked((n) => Math.min(questions.length, Math.max(n, index + 2)));
 	}
 
 	const remaining = questions.length - unlocked;
 	return (
 		<div className="space-y-10">
+			{/* 焦點留在剛才的批改結果,不跳到下一小題;螢幕閱讀器另外用文字告知 */}
+			<p role="status" className="sr-only">
+				{unlocked > 1 && `第 ${unlocked} 小題已顯示在下方`}
+			</p>
 			{questions.slice(0, unlocked).map((question, index) => (
 				<section key={question.id} aria-labelledby={`sub-${question.id}`}>
 					<div className="flex items-center gap-3 border-b border-line pb-2">
-						<h2
-							id={`sub-${question.id}`}
-							ref={(el) => {
-								headings.current[index] = el;
-							}}
-							tabIndex={-1}
-							className="font-serif text-xl font-bold text-fg focus:outline-none"
-						>
+						<h2 id={`sub-${question.id}`} className="font-serif text-xl font-bold text-fg">
 							第 {index + 1} 小題
 						</h2>
 						<TypeBadge type={question.type} />

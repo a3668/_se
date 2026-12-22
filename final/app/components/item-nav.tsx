@@ -2,13 +2,14 @@ import { Link } from "react-router";
 
 import type { BackState } from "../lib/back-link";
 import { parseItemSource } from "../lib/item-source";
-import { formatItemRef, itemUrl } from "../lib/items";
+import { formatItemRef } from "../lib/items";
+import { itemUrlInList, type ListScope } from "../lib/list-scope";
 import { parseId } from "../lib/params";
 import type { ItemLink, ItemRef } from "../lib/types";
 import { buttonClass, tertiaryClass } from "../lib/ui";
 
 /**
- * 題目頁、題組頁底部的上一題 / 下一題。
+ * 題目頁、題組頁底部的上一題 / 下一題。從列表進來時沿著同一份清單,其餘以本章為範圍。
  * 從「隨機抽一題」進來時,主要按鈕改成再抽一題(沿用原本的章節範圍,並排除目前這題)。
  */
 export function ItemNav({
@@ -16,6 +17,7 @@ export function ItemNav({
 	current,
 	prev,
 	next,
+	list,
 	backTo,
 	searchParams,
 }: {
@@ -23,6 +25,8 @@ export function ItemNav({
 	current: ItemRef;
 	prev: ItemLink | null;
 	next: ItemLink | null;
+	/** 上一題、下一題所在的清單;null 為本章 */
+	list: ListScope | null;
 	backTo: string;
 	searchParams: URLSearchParams;
 }) {
@@ -43,7 +47,7 @@ export function ItemNav({
 			className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm"
 		>
 			{prev ? (
-				<Link to={itemUrl(courseSlug, prev)} state={backState} className={tertiaryClass}>
+				<Link to={itemUrlInList(courseSlug, prev, list)} state={backState} className={tertiaryClass}>
 					← 上一題：第 {prev.number} 題
 				</Link>
 			) : (
@@ -54,12 +58,12 @@ export function ItemNav({
 					再抽一題
 				</Link>
 			) : next ? (
-				<Link to={itemUrl(courseSlug, next)} state={backState} className={buttonClass("primary")}>
+				<Link to={itemUrlInList(courseSlug, next, list)} state={backState} className={buttonClass("primary")}>
 					下一題：第 {next.number} 題
 				</Link>
 			) : (
 				<Link to={backTo} className={buttonClass("secondary")}>
-					本章已作答完，返回題目列表
+					{list ? "已是清單最後一題，返回列表" : "已是本章最後一題，返回列表"}
 				</Link>
 			)}
 		</nav>
