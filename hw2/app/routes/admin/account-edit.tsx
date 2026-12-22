@@ -8,7 +8,7 @@ import { fieldsFromForm, getAccount, parseAccountId, requireAccountKind, resetAc
 import { AccountForm } from "./account-form";
 
 export function meta() {
-  return [{ title: "編輯帳號｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "編輯帳號｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

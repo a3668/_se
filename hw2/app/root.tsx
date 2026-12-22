@@ -43,7 +43,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="error-page shell">
-      <p className="eyebrow">Error {status}</p>
+      <p className="eyebrow">錯誤 {status}</p>
       <h1>{message}</h1>
       <ActionLink className="primary-link" to="/">
         回到首頁

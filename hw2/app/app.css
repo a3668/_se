@@ -38,7 +38,6 @@ button, input, textarea, select { font: inherit; }
 .app-nav-item.active .MuiListItemIcon-root { color: var(--blue); }
 .app-nav-item:hover { background: #f1f5fb; }
 .app-sidebar-footer { flex-shrink: 0; padding: 18px 24px; border-top: 1px solid var(--line); color: #53677d; font-size: 12px; }
-.app-sidebar-footer small { display: block; padding-left: 15px; margin-top: 5px; color: #94a0af; font-size: 10px; }
 .app-status-dot { display: inline-block; width: 6px; height: 6px; margin-right: 9px; border-radius: 50%; background: #4e8b77; }
 .app-main { min-width: 0; padding: 96px 36px 48px; }
 .app-main:focus { outline: none; }
@@ -68,7 +67,6 @@ button, input, textarea, select { font: inherit; }
 .auth-features { display: grid; gap: 16px; margin: 36px 0 0; padding: 0; list-style: none; color: #d9e4f4; font-size: 13px; }
 .auth-features li { display: flex; align-items: center; gap: 12px; }
 .auth-features svg { font-size: 19px; color: #a2bfdf; }
-.auth-aside-footer { color: #a5bcdc; font-size: 11px; }
 .auth-form-region { display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 48px 32px; background: #f7f9fc; }
 .auth-card.MuiPaper-root { width: min(100%, 420px); padding: 36px; border-color: var(--line); box-shadow: 0 8px 36px #223c6410; }
 .auth-card h1 { font-size: 25px; letter-spacing: -.02em; }
@@ -210,7 +208,7 @@ fieldset:disabled { opacity: .65; }
 @media (max-width: 899px) {
   .auth-layout { grid-template-columns: 1fr; }
   .auth-introduction { padding: 24px 28px; }
-  .auth-introduction-copy, .auth-aside-footer { display: none; }
+  .auth-introduction-copy { display: none; }
   .auth-form-region { padding: 40px 24px; }
   .auth-layout { grid-template-rows: auto 1fr; }
   .admin-shortcut-grid { grid-template-columns: 1fr; }

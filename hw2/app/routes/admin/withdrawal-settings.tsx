@@ -8,7 +8,7 @@ import { getActiveSemester, withCurrentSemester } from "../../lib/semester-setti
 import { isWithdrawalOpen, saveWithdrawalSettings } from "../../lib/withdrawal-settings.server";
 
 export function meta() {
-  return [{ title: "停修管理｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "停修管理｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -50,7 +50,7 @@ export default function WithdrawalSettings({ loaderData, actionData }: Route.Com
             <label><InputControl type="radio" name="mode" value="closed" />全校關閉停修申請</label>
             <label><InputControl type="radio" name="mode" value="open" />全校開放停修申請</label>
           </RadioGroup>
-          <p className="admin-help">開放後，全校學生送出停修即生效，不需教師審核，完成後不能自行取消。此設定與加退選開放設定各自獨立。</p>
+          <p className="admin-help">開放後，全校學生送出停修即生效，不需教師審核，完成後不能自行取消。</p>
           <ActionButton type="submit" name="intent" value="save">儲存設定</ActionButton>
         </fieldset>
       </FormPanel>

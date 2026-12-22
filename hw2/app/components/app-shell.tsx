@@ -71,7 +71,7 @@ export function AppShell({ children, username, roleLabel, groups, homePath = "/h
         </ListItemButton>)}</List>
       </section>)}
     </Box>
-    <div className="app-sidebar-footer"><span className="app-status-dot" />{roleLabel}工作空間<small>HW2</small></div>
+    <div className="app-sidebar-footer"><span className="app-status-dot" />{roleLabel}</div>
   </>;
 
   return <div className="app-shell">

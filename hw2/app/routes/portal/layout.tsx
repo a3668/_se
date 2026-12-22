@@ -10,7 +10,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 const roleLabels = {
   student: "學生",
-  teacher: "老師",
+  teacher: "教師",
 } as const;
 
 export default function PortalLayout({ loaderData }: Route.ComponentProps) {

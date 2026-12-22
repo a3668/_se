@@ -10,7 +10,7 @@ import { AccountForm } from "./account-form";
 const emptyFields: AccountFields = { username: "", name: "", birthDate: "", department: "", grade: "" };
 
 export function meta() {
-  return [{ title: "新增帳號｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "新增帳號｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

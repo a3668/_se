@@ -13,7 +13,7 @@ import { ADMIN_BASE_PATH } from "../../lib/admin-paths";
 
 export function meta() {
   return [
-    { title: "管理員登入｜HW2" },
+    { title: "管理員登入｜校務資訊系統" },
     { name: "robots", content: "noindex, nofollow" },
   ];
 }

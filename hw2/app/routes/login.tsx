@@ -10,7 +10,7 @@ import {
 
 export function meta() {
   return [
-    { title: "學生與老師登入｜HW2" },
+    { title: "學生與教師登入｜校務資訊系統" },
     { name: "robots", content: "noindex, nofollow" },
   ];
 }

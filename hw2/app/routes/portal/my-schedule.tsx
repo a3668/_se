@@ -59,7 +59,7 @@ export default function MySchedule({ loaderData }: Route.ComponentProps) {
       {unscheduled.length ? (
         <section className="student-unscheduled"><h2>尚未排時段的課程</h2><ul>{unscheduled.map((offering) => <li key={offering.offeringId}>{offering.name}（{offering.code} · {offering.section} 班）</li>)}</ul></section>
       ) : null}
-      <p className="student-schedule-note">課表以資料庫{teacher ? "授課" : "已選"}課程為準。{courseCount ? `共 ${courseCount} 門課。` : ""}</p>
+      {courseCount ? <p className="student-schedule-note">共 {courseCount} 門課。</p> : null}
     </div>
   );
 }

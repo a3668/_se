@@ -8,7 +8,7 @@ import { getActiveSemester, withCurrentSemester } from "../../lib/semester-setti
 import { isGeneralSelectionOpen, saveGeneralSelectionSettings } from "../../lib/general-selection-settings.server";
 
 export function meta() {
-  return [{ title: "通識初選管理｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "通識初選管理｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -50,7 +50,7 @@ export default function GeneralSelectionSettings({ loaderData, actionData }: Rou
             <label><InputControl type="radio" name="mode" value="closed" />全校關閉通識初選</label>
             <label><InputControl type="radio" name="mode" value="open" />全校開放通識初選</label>
           </RadioGroup>
-          <p className="admin-help">開放後，全校學生可送出通識初選申請，由授課教師審核。此設定與加退選、停修開關各自獨立；關閉只停止新增申請，已送出的申請仍可由教師審核。</p>
+          <p className="admin-help">開放後，全校學生可送出通識初選申請，由授課教師審核。關閉後只停止新增申請，已送出的申請仍可由教師審核。</p>
           <ActionButton type="submit" name="intent" value="save">儲存設定</ActionButton>
         </fieldset>
       </FormPanel>

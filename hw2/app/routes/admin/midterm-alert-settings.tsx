@@ -8,7 +8,7 @@ import { getActiveSemester, withCurrentSemester } from "../../lib/semester-setti
 import { isMidtermAlertOpen, saveMidtermAlertSettings } from "../../lib/midterm-alert-settings.server";
 
 export function meta() {
-  return [{ title: "期中預警管理｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "期中預警管理｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -50,7 +50,7 @@ export default function MidtermAlertSettings({ loaderData, actionData }: Route.C
             <label><InputControl type="radio" name="mode" value="closed" />全校關閉期中預警</label>
             <label><InputControl type="radio" name="mode" value="open" />全校開放期中預警</label>
           </RadioGroup>
-          <p className="admin-help">開放後，教師可登錄或解除目前學期授課課程的期中預警，學生可查詢個人預警。關閉時，教師登錄與學生查詢功能一併關閉，既有紀錄會保留。此設定與加退選、停修及通識初選開關各自獨立。</p>
+          <p className="admin-help">開放後，教師可登錄或解除目前學期授課課程的期中預警，學生可查詢個人預警。關閉時，教師登錄與學生查詢功能一併關閉，既有紀錄會保留。</p>
           <ActionButton type="submit" name="intent" value="save">儲存設定</ActionButton>
         </fieldset>
       </FormPanel>

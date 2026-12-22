@@ -9,7 +9,7 @@ import { getActiveSemester, withCurrentSemester } from "../../lib/semester-setti
 import { getEnrollmentSettings, saveEnrollmentOpenGrades } from "../../lib/enrollment-settings.server";
 
 export function meta() {
-  return [{ title: "加退選管理｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "加退選管理｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

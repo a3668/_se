@@ -8,7 +8,7 @@ import { getActiveSemester, withCurrentSemester } from "../../lib/semester-setti
 import { isSemesterGradeOpen, saveSemesterGradeSettings } from "../../lib/semester-grade-settings.server";
 
 export function meta() {
-  return [{ title: "學期成績查詢管理｜HW2" }, { name: "robots", content: "noindex, nofollow" }];
+  return [{ title: "學期成績查詢管理｜校務資訊系統" }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -50,7 +50,7 @@ export default function SemesterGradeSettings({ loaderData, actionData }: Route.
             <label><InputControl type="radio" name="mode" value="closed" />全校關閉學期成績查詢</label>
             <label><InputControl type="radio" name="mode" value="open" />全校開放學期成績查詢</label>
           </RadioGroup>
-          <p className="admin-help">開放後，全校學生可查詢個人已公布的學期成績。關閉時，學期成績查詢頁只顯示關閉提示，歷年成績頁同步隱藏目前學期資料並保留其他學期。既有成績會保留，教師成績登錄及公布功能維持原有方式。</p>
+          <p className="admin-help">開放後，學生可查詢已公布的學期成績。關閉時，歷年成績也不會顯示本學期成績；教師仍可登錄與公布成績。</p>
           <ActionButton type="submit" name="intent" value="save">儲存設定</ActionButton>
         </fieldset>
       </FormPanel>
