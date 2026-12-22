@@ -89,7 +89,7 @@ export default function Questions({ loaderData }: Route.ComponentProps) {
 	const backState: BackState = { backTo: `${location.pathname}${location.search}` };
 
 	return (
-		<div className="max-w-4xl">
+		<div>
 			<Link to={base} className={backLinkClass}>
 				← {course.name}
 			</Link>

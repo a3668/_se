@@ -78,7 +78,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 	const rate = correctRate(stats);
 
 	return (
-		<div className="max-w-4xl">
+		<div>
 			<Link to={base} className={backLinkClass}>
 				← {course.name}
 			</Link>

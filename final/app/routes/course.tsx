@@ -28,7 +28,7 @@ export default function Course({ loaderData }: Route.ComponentProps) {
 	const base = `/${course.slug}`;
 
 	return (
-		<div className="max-w-4xl">
+		<div>
 			<Link to="/" className={backLinkClass}>
 				← 所有課程
 			</Link>
