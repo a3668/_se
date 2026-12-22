@@ -53,18 +53,15 @@ export default function HistoryOverview({ loaderData }: Route.ComponentProps) {
 					{rows.map((r) => (
 						<CourseCard
 							key={r.id}
-							to={`/${r.slug}`}
+							// 在作答紀錄總覽點課程,直接進該課程的作答紀錄
+							to={`/${r.slug}/history`}
 							name={r.name}
 							footer={
 								<>
 									<span className="text-secondary tabular-nums">
 										{r.chapters} 個章節，{r.questions} 題
 									</span>
-									{r.stats.total > 0 ? (
-										<Link to={`/${r.slug}/history`} className={buttonClass("secondary", "sm")}>
-											查看紀錄
-										</Link>
-									) : (
+									{r.stats.total === 0 && (
 										<Link to={`/${r.slug}/questions`} className={buttonClass("secondary", "sm")}>
 											開始練習
 										</Link>

@@ -73,26 +73,16 @@ export default function Favorites({ loaderData }: Route.ComponentProps) {
 					{rows.map((r) => (
 						<CourseCard
 							key={r.id}
-							to={`/${r.slug}`}
+							// 在收藏總覽點課程,直接進該課程的收藏列表
+							to={`/${r.slug}/questions?status=favorite`}
 							name={r.name}
 							footer={
 								r.favoriteCount > 0 ? (
 									<>
 										<span className="text-secondary tabular-nums">收藏 {r.favoriteCount} 題</span>
-										<div className="flex flex-wrap gap-3">
-											<Link
-												to={`/${r.slug}/questions?status=favorite`}
-												className={buttonClass("secondary", "sm")}
-											>
-												查看收藏
-											</Link>
-											<Link
-												to={`/${r.slug}/random?source=favorite`}
-												className={buttonClass("secondary", "sm")}
-											>
-												從收藏抽一題
-											</Link>
-										</div>
+										<Link to={`/${r.slug}/random?source=favorite`} className={buttonClass("secondary", "sm")}>
+											從收藏抽一題
+										</Link>
 									</>
 								) : (
 									<>
